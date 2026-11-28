@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personnel Profile | SAiMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Work+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="personnel-profile.css">
+</head>
+
+<body class="personnel-profile-view">
+  <div class="page-shell">
+    <nav class="top-nav">
+      <a class="nav-brand" href="index.html">
+        <img src="asset/logo.png" alt="SAiMS logo">
+        <span>SAiMS</span>
+      </a>
+      <div class="nav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a class="active" href="teachers.html">Personnel</a>
+        <a href="inventory-item.html">Inventory Item</a>
+        <a href="inventory-list.html">Inventory Listing</a>
+        <a href="stock-card.html">Stock Card</a>
+        <a href="reports.html">Reports</a>
+      </div>
+    </nav>
+
+    <header class="profile-topbar">
+      <a class="profile-back" href="teachers.html">← Back to Personnel</a>
+      <span class="profile-breadcrumb">Personnel / Profile</span>
+    </header>
+    <section class="profile-hero" aria-labelledby="personnelProfileTitle">
+      <div class="profile-identity">
+        <div id="personnelProfileAvatar" class="profile-avatar" aria-hidden="true">—</div>
+        <div>
+          <p class="profile-eyebrow">PERSONNEL RECORD</p>
+          <h1 id="personnelProfileTitle">Personnel Profile</h1>
+          <p id="personnelProfileRole" class="profile-role">Loading personnel details…</p>
+          <span id="personnelProfileOffice" class="profile-office">Office / School</span>
+        </div>
+      </div>
+      <a id="editPersonnelProfileLink" class="primary-btn hidden">Edit Profile <span aria-hidden="true">↗</span></a>
+    </section>
+    <main id="personnelProfilePage">
+      <div class="profile-stats" aria-label="Assignment summary">
+        <div class="profile-stat"><span>Assigned records</span><strong id="profileAssignedCount">—</strong><small>Inventory records in this profile</small></div>
+        <div class="profile-stat"><span>Total quantity</span><strong id="profileTotalQuantity">—</strong><small>Units across assigned records</small></div>
+        <div class="profile-stat"><span>Asset categories</span><strong id="profileCategoryCount">—</strong><small>Categories of assigned items</small></div>
+      </div>
+      <div class="profile-content">
+        <aside class="profile-details-card" aria-labelledby="personnelDetailsHeading">
+          <div class="profile-section-heading"><span class="profile-section-icon" aria-hidden="true">◎</span><h2 id="personnelDetailsHeading">Personnel details</h2></div>
+          <dl id="personnelProfileDetails" class="profile-details"></dl>
+        </aside>
+        <section class="profile-items-card" aria-labelledby="personnelAssignedHeading">
+          <div class="profile-items-heading"><div><p class="profile-eyebrow">ASSET ACCOUNTABILITY</p><h2 id="personnelAssignedHeading">Assigned items</h2><p>Review assignments and transfer items to another personnel.</p></div><span class="profile-table-label">INVENTORY</span></div>
+          <div class="profile-items-toolbar">
+            <label class="profile-item-search"><span>Find an assigned item</span><input type="search" id="profileItemSearch" placeholder="Search item or property number…" autocomplete="off"></label>
+            <span id="profileSearchCount" class="profile-search-count" aria-live="polite"></span>
+          </div>
+          <p id="personnelProfileMessage" class="profile-message" role="status" aria-live="polite">Loading personnel profile…</p>
+          <div id="personnelAssignedItems" class="table-wrap"></div>
+          <p id="profileNoSearchResults" class="profile-no-results" hidden>No assigned items match your search.</p>
+          <div class="profile-transfer-note"><span aria-hidden="true">↗</span> Transfers move the entire inventory record to personnel in the same office or school.</div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>

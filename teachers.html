@@ -46,12 +46,18 @@
           </div>
           <div class="table-actions">
             <button id="downloadTeachersCsvBtn" class="primary-btn" type="button">Download CSV</button>
-            <button id="openTeacherModalBtn" class="primary-btn" type="button">Add Personnel</button>
+            <a id="openTeacherModalBtn" class="primary-btn" href="personnel-new.html">Add Personnel</a>
           </div>
         </div>
         <div class="panel-heading">
           <div class="filter-bar">
             <label>
+              <span>Type of Office</span>
+              <select id="filterOfficeType">
+                <option value="All">All Offices</option><option value="OSDS">Office of the Schools Division Superintendent (OSDS)</option><option value="SGOD">School Governance and Operations Division (SGOD)</option><option value="CID">Curriculum and Instruction Division (CID)</option><option value="HS">High School (HS)</option><option value="ES">Elementary School (ES)</option>
+              </select>
+            </label>
+            <label class="hidden" hidden>
               <span>School</span>
               <select id="filterSchool">
                 <option value="All">All Schools</option>
@@ -68,115 +74,6 @@
     </main>
   </div>
 
-  <div id="addTeacherModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="panel-heading split modal-heading">
-        <div>
-          <p class="section-kicker">Personnel</p>
-          <h2>Add Personnel</h2>
-        </div>
-        <button id="closeAddTeacherModalBtn" class="ghost-btn" type="button">Close</button>
-      </div>
-      <form id="teacherForm" class="stack-form">
-        <div class="input-grid">
-          <label>
-            <span>Last Name</span>
-            <input type="text" id="teacherLastName" placeholder="e.g. Santos" required>
-          </label>
-          <label>
-            <span>First Name</span>
-            <input type="text" id="teacherFirstName" placeholder="e.g. Maria" required>
-          </label>
-          <label>
-            <span>Middle Name</span>
-            <input type="text" id="teacherMiddleName" placeholder="e.g. Cruz">
-          </label>
-          <label>
-            <span>Suffix Name</span>
-            <input type="text" id="teacherSuffixName" placeholder="e.g. Jr.">
-          </label>
-          <label>
-            <span>Department</span>
-            <input type="text" id="teacherDepartment" placeholder="e.g. Science" required>
-          </label>
-          <label>
-            <span>Current Position</span>
-            <select id="teacherCurrentPosition" required>
-              <option value="ADAS I">ADAS I</option>
-              <option value="ADAS II">ADAS II</option>
-              <option value="Administrative Officer II">Administrative Officer II</option>
-              <option value="Job Order">Job Order</option>
-              <option value="Master Teacher I">Master Teacher I</option>
-              <option value="Master Teacher II">Master Teacher II</option>
-              <option value="Principal I">Principal I</option>
-              <option value="Principal II">Principal II</option>
-              <option value="Teacher I">Teacher I</option>
-              <option value="Teacher II">Teacher II</option>
-              <option value="Teacher III">Teacher III</option>
-              <option value="Teacher IV">Teacher IV</option>
-              <option value="Teacher V">Teacher V</option>
-              <option value="Teacher VI">Teacher VI</option>
-            </select>
-          </label>
-          <label>
-            <span>Email</span>
-            <input type="email" id="teacherEmail" placeholder="teacher@school.edu">
-          </label>
-          <label>
-            <span>Date of Birth</span>
-            <input type="date" id="teacherDateOfBirth">
-          </label>
-          <label>
-            <span>Date Hired in Toledo City Division</span>
-            <input type="date" id="teacherDateHiredToledo">
-          </label>
-          <label>
-            <span>Date Hired in Government</span>
-            <input type="date" id="teacherDateHiredGovernment">
-          </label>
-          <label>
-            <span>GSIS Number</span>
-            <input type="text" id="teacherGsisNumber" placeholder="e.g. 1234567890">
-          </label>
-          <label>
-            <span>PhilHealth Number</span>
-            <input type="text" id="teacherPhilhealthNumber" placeholder="e.g. 12-345678901-2">
-          </label>
-          <label>
-            <span>TIN Number</span>
-            <input type="text" id="teacherTinNumber" placeholder="e.g. 123-456-789-000">
-          </label>
-          <label>
-            <span>Pag-IBIG</span>
-            <input type="text" id="teacherPagibigNumber" placeholder="e.g. 1234-5678-9012">
-          </label>
-          <label>
-            <span>SSS Number</span>
-            <input type="text" id="teacherSssNumber" placeholder="e.g. 12-3456789-0">
-          </label>
-          <label>
-            <span>Civil Status</span>
-            <select id="teacherCivilStatus" required>
-              <option value="Married">Married</option>
-              <option value="Separated">Separated</option>
-              <option value="Single">Single</option>
-              <option value="Widowed">Widowed</option>
-            </select>
-          </label>
-          <label>
-            <span>Gender</span>
-            <select id="teacherGender" required>
-              <option value="Female">Female</option>
-              <option value="Male">Male</option>
-              <option value="Prefer not to say">Prefer not to say</option>
-            </select>
-          </label>
-        </div>
-        <button type="submit" class="primary-btn">Add Personnel</button>
-      </form>
-    </div>
-  </div>
-
   <template id="teacherCardTemplate">
     <article class="teacher-card">
       <div>
@@ -185,119 +82,29 @@
       </div>
       <div class="teacher-side">
         <span class="pill"></span>
+        <a class="ghost-btn teacher-action-btn" data-action="view-teacher">View Profile</a>
         <div class="teacher-actions">
-          <button class="primary-btn teacher-action-btn" type="button" data-action="edit-teacher">Edit</button>
+          <a class="primary-btn teacher-action-btn" data-action="edit-teacher">Edit</a>
           <button class="ghost-btn teacher-action-btn" type="button" data-action="delete-teacher">Remove</button>
         </div>
       </div>
     </article>
   </template>
 
-  <div id="editTeacherModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+  <div id="deleteTeacherModal" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteTeacherTitle">
       <div class="panel-heading split modal-heading">
-        <div>
-          <p class="section-kicker">Personnel</p>
-          <h2>Edit Teacher</h2>
-        </div>
-        <button id="closeTeacherModalBtn" class="ghost-btn" type="button">Close</button>
+        <h2 id="deleteTeacherTitle">Remove Personnel</h2>
+        <button type="button" id="closeDeleteTeacherModalBtn" class="ghost-btn">Cancel</button>
       </div>
-      <form id="editTeacherForm" class="stack-form">
-        <div class="input-grid">
-          <label>
-            <span>Last Name</span>
-            <input type="text" id="editTeacherLastName" required>
-          </label>
-          <label>
-            <span>First Name</span>
-            <input type="text" id="editTeacherFirstName" required>
-          </label>
-          <label>
-            <span>Middle Name</span>
-            <input type="text" id="editTeacherMiddleName">
-          </label>
-          <label>
-            <span>Suffix Name</span>
-            <input type="text" id="editTeacherSuffixName">
-          </label>
-          <label>
-            <span>Department</span>
-            <input type="text" id="editTeacherDepartment" required>
-          </label>
-          <label>
-            <span>Current Position</span>
-            <select id="editTeacherCurrentPosition" required>
-              <option value="ADAS I">ADAS I</option>
-              <option value="ADAS II">ADAS II</option>
-              <option value="Administrative Officer II">Administrative Officer II</option>
-              <option value="Job Order">Job Order</option>
-              <option value="Master Teacher I">Master Teacher I</option>
-              <option value="Master Teacher II">Master Teacher II</option>
-              <option value="Principal I">Principal I</option>
-              <option value="Principal II">Principal II</option>
-              <option value="Teacher I">Teacher I</option>
-              <option value="Teacher II">Teacher II</option>
-              <option value="Teacher III">Teacher III</option>
-              <option value="Teacher IV">Teacher IV</option>
-              <option value="Teacher V">Teacher V</option>
-              <option value="Teacher VI">Teacher VI</option>
-            </select>
-          </label>
-          <label>
-            <span>Email</span>
-            <input type="email" id="editTeacherEmail">
-          </label>
-          <label>
-            <span>Date of Birth</span>
-            <input type="date" id="editTeacherDateOfBirth">
-          </label>
-          <label>
-            <span>Date Hired in Toledo City Division</span>
-            <input type="date" id="editTeacherDateHiredToledo">
-          </label>
-          <label>
-            <span>Date Hired in Government</span>
-            <input type="date" id="editTeacherDateHiredGovernment">
-          </label>
-          <label>
-            <span>GSIS Number</span>
-            <input type="text" id="editTeacherGsisNumber">
-          </label>
-          <label>
-            <span>PhilHealth Number</span>
-            <input type="text" id="editTeacherPhilhealthNumber">
-          </label>
-          <label>
-            <span>TIN Number</span>
-            <input type="text" id="editTeacherTinNumber">
-          </label>
-          <label>
-            <span>Pag-IBIG</span>
-            <input type="text" id="editTeacherPagibigNumber">
-          </label>
-          <label>
-            <span>SSS Number</span>
-            <input type="text" id="editTeacherSssNumber">
-          </label>
-          <label>
-            <span>Civil Status</span>
-            <select id="editTeacherCivilStatus" required>
-              <option value="Married">Married</option>
-              <option value="Separated">Separated</option>
-              <option value="Single">Single</option>
-              <option value="Widowed">Widowed</option>
-            </select>
-          </label>
-          <label>
-            <span>Gender</span>
-            <select id="editTeacherGender" required>
-              <option value="Female">Female</option>
-              <option value="Male">Male</option>
-              <option value="Prefer not to say">Prefer not to say</option>
-            </select>
-          </label>
-        </div>
-        <button type="submit" class="primary-btn">Save Changes</button>
+      <form id="deleteTeacherForm" class="stack-form">
+        <p id="deleteTeacherSummary"></p>
+        <label id="replacementTeacherLabel">
+          <span>Transfer assigned items to</span>
+          <select id="replacementTeacherId" required></select>
+        </label>
+        <p id="deleteTeacherMessage" role="alert"></p>
+        <button type="submit" id="confirmDeleteTeacherBtn" class="primary-btn">Transfer Items and Remove Personnel</button>
       </form>
     </div>
   </div>

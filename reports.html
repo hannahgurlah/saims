@@ -33,40 +33,115 @@
     <header class="page-header">
       <p class="eyebrow">Reports</p>
       <h1 class="page-title">Reports</h1>
-      <p class="hero-copy">Access report-ready views and exports for inventory, consumables, and personnel records.</p>
+      <p class="hero-copy">Generate printable COA-formatted reports and CSV exports for inventory, PPE, semi-expendable, and unserviceable property records.</p>
     </header>
 
     <main class="grid">
+      <section class="panel panel-wide report-controls-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">COA Form Parameters</p>
+            <h2>Report Header &amp; Filter Options</h2>
+          </div>
+        </div>
+        <div class="stack-form">
+          <div class="input-grid">
+            <label>
+              <span>Entity / School / Office</span>
+              <select id="reportSchoolFilter">
+                <option value="All">All Offices / Schools</option>
+              </select>
+            </label>
+            <label>
+              <span>As at Date</span>
+              <input id="reportAsAtDate" type="date">
+            </label>
+            <label>
+              <span>Fund Cluster</span>
+              <input id="reportFundCluster" type="text" placeholder="e.g. 101 / General Fund">
+            </label>
+            <label>
+              <span>Accountable Officer</span>
+              <select id="reportAccountableOfficer">
+                <option value="">Select accountable officer (optional)</option>
+              </select>
+            </label>
+            <label>
+              <span>Inventory Committee Chair (Certified Correct)</span>
+              <input id="reportCertifiedBy" type="text" placeholder="Name of Inventory Committee Chair">
+            </label>
+            <label>
+              <span>Head of Agency / School Head (Approved by)</span>
+              <input id="reportApprovedBy" type="text" placeholder="Name of Head of Agency / School Head">
+            </label>
+            <label>
+              <span>COA Representative (Verified by)</span>
+              <input id="reportVerifiedBy" type="text" placeholder="Name of COA Representative">
+            </label>
+            <label>
+              <span>Date of Assumption (Accountability)</span>
+              <input id="reportAssumptionDate" type="date">
+            </label>
+          </div>
+        </div>
+      </section>
+
       <section class="panel panel-wide nav-panel">
-        <p class="section-kicker">Unserviceable Property</p>
+        <p class="section-kicker">Unserviceable Property • Appendix 74</p>
         <h2>Inventory and Inspection Report of Unserviceable Property (IIRUP)</h2>
-        <p class="hero-copy compact-copy">Generate a CSV report of inventory items recorded with non-usable quantities.</p>
-        <button id="downloadIirupReportBtn" class="primary-btn nav-btn" type="button">Generate IIRUP Report</button>
+        <p class="hero-copy compact-copy">Generate a COA Appendix 74 form or CSV report of inventory items recorded with non-usable quantities.</p>
+        <div class="report-card-actions">
+          <button id="generateIirupFormBtn" class="primary-btn nav-btn" type="button">Generate COA Form (IIRUP)</button>
+          <button id="downloadIirupReportBtn" class="ghost-btn nav-btn" type="button">Export CSV</button>
+        </div>
       </section>
 
       <section class="panel panel-wide nav-panel">
-        <p class="section-kicker">PPE</p>
+        <p class="section-kicker">PPE • Appendix 73</p>
         <h2>Report on the Physical Count of Property, Plant, and Equipment (RPCPPE)</h2>
-        <p class="hero-copy compact-copy">Generate a CSV report of all PPE items for physical count reporting.</p>
-        <button id="downloadPpeReportBtn" class="primary-btn nav-btn" type="button">Generate RPCPPE Report</button>
+        <p class="hero-copy compact-copy">Generate a COA Appendix 73 form or CSV report of all PPE items for physical count reporting.</p>
+        <div class="report-card-actions">
+          <button id="generatePpeFormBtn" class="primary-btn nav-btn" type="button">Generate COA Form (RPCPPE)</button>
+          <button id="downloadPpeReportBtn" class="ghost-btn nav-btn" type="button">Export CSV</button>
+        </div>
       </section>
 
       <section class="panel panel-wide nav-panel">
-        <p class="section-kicker">Inventories</p>
+        <p class="section-kicker">Inventories • Appendix 66</p>
         <h2>Report on the Physical Count of Inventories (RPCI)</h2>
-        <p class="hero-copy compact-copy">Generate a CSV report of all inventory-classified items for physical count reporting.</p>
-        <button id="downloadInventoryReportBtn" class="primary-btn nav-btn" type="button">Generate RPCI Report</button>
+        <p class="hero-copy compact-copy">Generate a COA Appendix 66 form or CSV report of all inventory-classified items for physical count reporting.</p>
+        <div class="report-card-actions">
+          <button id="generateInventoryFormBtn" class="primary-btn nav-btn" type="button">Generate COA Form (RPCI)</button>
+          <button id="downloadInventoryReportBtn" class="ghost-btn nav-btn" type="button">Export CSV</button>
+        </div>
       </section>
 
       <section class="panel panel-wide nav-panel">
-        <p class="section-kicker">Semi-Expendable</p>
+        <p class="section-kicker">Semi-Expendable • Annex A.8</p>
         <h2>Report on the Physical Count of Semi-Expendable Property (RPCSP)</h2>
-        <p class="hero-copy compact-copy">Generate a CSV report of all Semi-Expendable items for physical count reporting.
-        </p>
-        <button id="downloadSemiExpendableReportBtn" class="primary-btn nav-btn" type="button">Generate RPCSP
-          Report</button>
+        <p class="hero-copy compact-copy">Generate a COA Annex A.8 form or CSV report of all Semi-Expendable items for physical count reporting.</p>
+        <div class="report-card-actions">
+          <button id="generateSemiExpendableFormBtn" class="primary-btn nav-btn" type="button">Generate COA Form (RPCSP)</button>
+          <button id="downloadSemiExpendableReportBtn" class="ghost-btn nav-btn" type="button">Export CSV</button>
+        </div>
       </section>
 
+      <section id="coaReportPreviewSection" class="panel panel-wide hidden">
+        <div class="panel-heading split coa-preview-toolbar">
+          <div>
+            <p class="section-kicker" id="coaPreviewKicker">COA Form Preview</p>
+            <h2 id="coaPreviewTitle">Generated COA Report</h2>
+          </div>
+          <div class="report-card-actions">
+            <button id="printCoaReportBtn" class="primary-btn nav-btn" type="button">Print / Save PDF</button>
+            <button id="exportActiveCoaCsvBtn" class="ghost-btn nav-btn" type="button">Export CSV</button>
+            <button id="closeCoaPreviewBtn" class="ghost-btn nav-btn" type="button">Close Preview</button>
+          </div>
+        </div>
+        <div id="coaReportSheetWrap" class="coa-sheet-wrap">
+          <div id="coaReportSheet" class="coa-sheet"></div>
+        </div>
+      </section>
     </main>
   </div>
 

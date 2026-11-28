@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Personnel Profile | SAiMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Work+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="page-shell">
+    <nav class="top-nav">
+      <a class="nav-brand" href="index.html">
+        <img src="asset/logo.png" alt="SAiMS logo">
+        <span>SAiMS</span>
+      </a>
+      <div class="nav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a class="active" href="teachers.html">Personnel</a>
+        <a href="inventory-item.html">Inventory Item</a>
+        <a href="inventory-list.html">Inventory Listing</a>
+        <a href="stock-card.html">Stock Card</a>
+        <a href="reports.html">Reports</a>
+      </div>
+    </nav>
+
+    <header class="page-header">
+      <p class="eyebrow">Personnel</p>
+      <h1 class="page-title">Edit Personnel Profile</h1>
+      <p><a id="personnelFormBack" class="ghost-btn" href="teachers.html">Back to Personnel</a></p>
+    </header>
+    <main id="personnelFormPage" data-mode="edit">
+      <section class="panel">
+        <p id="personnelFormMessage" role="alert"></p>
+        <form id="editTeacherForm" class="stack-form">
+        <div class="input-grid">
+          <label>
+            <span>Last Name</span>
+            <input type="text" id="editTeacherLastName" required>
+          </label>
+          <label>
+            <span>First Name</span>
+            <input type="text" id="editTeacherFirstName" required>
+          </label>
+          <label>
+            <span>Middle Name</span>
+            <input type="text" id="editTeacherMiddleName">
+          </label>
+          <label>
+            <span>Suffix Name</span>
+            <input type="text" id="editTeacherSuffixName">
+          </label>
+          <label>
+            <span>Type of Office</span>
+            <select id="editTeacherOfficeType" required>
+                <option value="">Select type of office</option><option value="OSDS">Office of the Schools Division Superintendent (OSDS)</option><option value="SGOD">School Governance and Operations Division (SGOD)</option><option value="CID">Curriculum and Instruction Division (CID)</option><option value="HS">High School (HS)</option><option value="ES">Elementary School (ES)</option>
+              </select>
+          </label>
+          <label class="hidden" hidden>
+            <span>School Name</span>
+            <select id="editTeacherSchoolName"><option value="">Select school</option></select>
+          </label>
+          <label>
+            <span>Department</span>
+            <input type="text" id="editTeacherDepartment" required>
+          </label>
+          <label>
+            <span>Current Position</span>
+            <select id="editTeacherCurrentPosition" required>
+              <option value="ADAS I">ADAS I</option>
+              <option value="ADAS II">ADAS II</option>
+              <option value="Administrative Officer">Administrative Officer</option>
+              <option value="Administrative Officer II">Administrative Officer II</option>
+              <option value="Job Order">Job Order</option>
+              <option value="Master Teacher I">Master Teacher I</option>
+              <option value="Master Teacher II">Master Teacher II</option>
+              <option value="Principal I">Principal I</option>
+              <option value="Principal II">Principal II</option>
+              <option value="Project Development Officer">Project Development Officer</option>
+              <option value="School Principal I">School Principal I</option>
+              <option value="Teacher I">Teacher I</option>
+              <option value="Teacher II">Teacher II</option>
+              <option value="Teacher III">Teacher III</option>
+              <option value="Teacher IV">Teacher IV</option>
+              <option value="Teacher V">Teacher V</option>
+              <option value="Teacher VI">Teacher VI</option>
+            </select>
+          </label>
+          <label>
+            <span>Email</span>
+            <input type="email" id="editTeacherEmail">
+          </label>
+          <label>
+            <span>Date of Birth</span>
+            <input type="date" id="editTeacherDateOfBirth">
+          </label>
+          <label>
+            <span>Date Hired in Toledo City Division</span>
+            <input type="date" id="editTeacherDateHiredToledo">
+          </label>
+          <label>
+            <span>Date Hired in Government</span>
+            <input type="date" id="editTeacherDateHiredGovernment">
+          </label>
+          <label>
+            <span>GSIS Number</span>
+            <input type="text" id="editTeacherGsisNumber">
+          </label>
+          <label>
+            <span>PhilHealth Number</span>
+            <input type="text" id="editTeacherPhilhealthNumber">
+          </label>
+          <label>
+            <span>TIN Number</span>
+            <input type="text" id="editTeacherTinNumber">
+          </label>
+          <label>
+            <span>Pag-IBIG</span>
+            <input type="text" id="editTeacherPagibigNumber">
+          </label>
+          <label>
+            <span>SSS Number</span>
+            <input type="text" id="editTeacherSssNumber">
+          </label>
+          <label>
+            <span>Civil Status</span>
+            <select id="editTeacherCivilStatus" required>
+              <option value="Married">Married</option>
+              <option value="Separated">Separated</option>
+              <option value="Single">Single</option>
+              <option value="Widowed">Widowed</option>
+            </select>
+          </label>
+          <label>
+            <span>Gender</span>
+            <select id="editTeacherGender" required>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="primary-btn">Save Changes</button>
+      </form>
+      </section>
+    </main>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>

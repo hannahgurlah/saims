@@ -270,6 +270,38 @@
               <span>Date Assigned to the Personnel</span>
               <input type="date" id="itemAssignedDate">
             </label>
+            <div id="itemAdjustmentsWrap" class="full-width adjustments-editor">
+              <span class="field-label">Losses, Disposed, Calamity &amp; Sales</span>
+              <p class="field-help">Click a category to add quantity and date entries across multiple days.</p>
+              <div class="adjustment-tabs">
+                <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="" data-adj-type="losses">Losses <span class="adj-badge" data-adj-badge="losses">0</span></button>
+                <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="" data-adj-type="disposed">Disposed <span class="adj-badge" data-adj-badge="disposed">0</span></button>
+                <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="" data-adj-type="calamity">Calamity <span class="adj-badge" data-adj-badge="calamity">0</span></button>
+                <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="" data-adj-type="sales">Sales <span class="adj-badge" data-adj-badge="sales">0</span></button>
+              </div>
+              <div id="itemAdjustmentsPanels" class="adjustment-panels">
+                <div class="adjustment-panel hidden" data-adj-panel="losses">
+                  <div class="adjustment-panel-header"><strong>Losses</strong></div>
+                  <div class="adjustment-lines" data-adj-lines="losses"></div>
+                  <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="losses" data-adj-prefix="">+ Add Another Loss Entry</button>
+                </div>
+                <div class="adjustment-panel hidden" data-adj-panel="disposed">
+                  <div class="adjustment-panel-header"><strong>Disposed</strong></div>
+                  <div class="adjustment-lines" data-adj-lines="disposed"></div>
+                  <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="disposed" data-adj-prefix="">+ Add Another Disposed Entry</button>
+                </div>
+                <div class="adjustment-panel hidden" data-adj-panel="calamity">
+                  <div class="adjustment-panel-header"><strong>Calamity</strong></div>
+                  <div class="adjustment-lines" data-adj-lines="calamity"></div>
+                  <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="calamity" data-adj-prefix="">+ Add Another Calamity Entry</button>
+                </div>
+                <div class="adjustment-panel hidden" data-adj-panel="sales">
+                  <div class="adjustment-panel-header"><strong>Sales</strong></div>
+                  <div class="adjustment-lines" data-adj-lines="sales"></div>
+                  <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="sales" data-adj-prefix="">+ Add Another Sales Entry</button>
+                </div>
+              </div>
+            </div>
             <label class="full-width">
               <span>Notes</span>
               <textarea id="itemNotes" rows="3"
@@ -508,12 +540,47 @@
             <span>Date Assigned</span>
             <input type="date" id="editItemAssignedDate">
           </label>
+          <div id="editItemAdjustmentsWrap" class="full-width adjustments-editor">
+            <span class="field-label">Losses, Disposed, Calamity &amp; Sales</span>
+            <p class="field-help">Click a category to add quantity and date entries across multiple days.</p>
+            <div class="adjustment-tabs">
+              <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="edit" data-adj-type="losses">Losses <span class="adj-badge" data-adj-badge="losses">0</span></button>
+              <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="edit" data-adj-type="disposed">Disposed <span class="adj-badge" data-adj-badge="disposed">0</span></button>
+              <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="edit" data-adj-type="calamity">Calamity <span class="adj-badge" data-adj-badge="calamity">0</span></button>
+              <button type="button" class="ghost-btn adjustment-toggle-btn" data-adj-prefix="edit" data-adj-type="sales">Sales <span class="adj-badge" data-adj-badge="sales">0</span></button>
+            </div>
+            <div id="editItemAdjustmentsPanels" class="adjustment-panels">
+              <div class="adjustment-panel hidden" data-adj-panel="losses">
+                <div class="adjustment-panel-header"><strong>Losses</strong></div>
+                <div class="adjustment-lines" data-adj-lines="losses"></div>
+                <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="losses" data-adj-prefix="edit">+ Add Another Loss Entry</button>
+              </div>
+              <div class="adjustment-panel hidden" data-adj-panel="disposed">
+                <div class="adjustment-panel-header"><strong>Disposed</strong></div>
+                <div class="adjustment-lines" data-adj-lines="disposed"></div>
+                <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="disposed" data-adj-prefix="edit">+ Add Another Disposed Entry</button>
+              </div>
+              <div class="adjustment-panel hidden" data-adj-panel="calamity">
+                <div class="adjustment-panel-header"><strong>Calamity</strong></div>
+                <div class="adjustment-lines" data-adj-lines="calamity"></div>
+                <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="calamity" data-adj-prefix="edit">+ Add Another Calamity Entry</button>
+              </div>
+              <div class="adjustment-panel hidden" data-adj-panel="sales">
+                <div class="adjustment-panel-header"><strong>Sales</strong></div>
+                <div class="adjustment-lines" data-adj-lines="sales"></div>
+                <button type="button" class="ghost-btn adjustment-add-btn" data-adj-add="sales" data-adj-prefix="edit">+ Add Another Sales Entry</button>
+              </div>
+            </div>
+          </div>
           <label class="full-width">
             <span>Notes</span>
             <textarea id="editItemNotes" rows="4"></textarea>
           </label>
         </div>
-        <button type="submit" class="primary-btn">Save Changes</button>
+        <div class="table-actions">
+          <button type="submit" class="primary-btn">Save Changes</button>
+          <button id="deleteViewedItemBtn" type="button" class="ghost-btn table-delete-btn hidden" data-action="delete-item">Delete Item</button>
+        </div>
       </form>
     </div>
   </div>

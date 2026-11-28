@@ -72,6 +72,10 @@ CREATE TABLE IF NOT EXISTS inventory_items (
   assigned_teacher_id TEXT REFERENCES teachers(id) ON DELETE SET NULL,
   assigned_date TEXT,
   notes TEXT DEFAULT '',
+  losses_entries TEXT NOT NULL DEFAULT '',
+  disposed_entries TEXT NOT NULL DEFAULT '',
+  calamity_entries TEXT NOT NULL DEFAULT '',
+  sales_entries TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

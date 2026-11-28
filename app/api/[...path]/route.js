@@ -30,7 +30,9 @@ async function handle(request, context) {
 
   await handleApiRequest(nodeRequest, response, pathname);
 
-  return new Response(response.body, {
+  // Fetch forbids a body, including an empty Buffer, for these statuses.
+  const responseBody = [204, 205, 304].includes(response.statusCode) ? null : response.body;
+  return new Response(responseBody, {
     status: response.statusCode,
     headers: response.headers,
   });

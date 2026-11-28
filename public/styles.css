@@ -1240,3 +1240,353 @@ html { scroll-behavior: smooth; }
   .visual-grid, .feature-grid { grid-template-columns: 1fr; }.visual-grid div { gap: 8px; }
   .landing-section { padding-top: 75px; padding-bottom: 75px; }.landing-footer { flex-direction: column; }
 }
+
+/* Homepage action research credits */
+.about-researchers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:26px; }
+.about-researcher { padding:20px; border:1px solid #315180; border-radius:10px; background:#0b3066; }
+.about-researcher h3 { margin:0 0 10px; color:#fff; font-size:1.05rem; line-height:1.4; }
+.about-researcher p { margin:4px 0; color:#d0dced; font-size:.88rem; line-height:1.6; }
+@media (max-width:600px) { .about-researchers { grid-template-columns:1fr; } }
+
+.about-identity { display:flex; flex-direction:column; align-items:center; gap:22px; text-align:center; }
+.about-division-logo { display:block; width:min(248px,100%); height:auto; object-fit:contain; }
+.about-division-logo[hidden] { display:none; }
+.about-identity .about-mark { font-size:clamp(3rem,7vw,5.5rem); }
+.about-identity > p { color:#d0dced; margin:0; font-size:.9rem; }
+.footer-credit { display:inline; }
+.footer-heart { color:#e5484d; padding:0 2px; }
+.landing-footer .footer-credit a { color:inherit; text-underline-offset:3px; font-weight:600; }
+
+/* COA Form Reports */
+.report-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.coa-sheet-wrap {
+  padding: 24px var(--panel-gutter);
+  background: #eef2f7;
+  overflow-x: auto;
+}
+
+.coa-sheet {
+  width: 100%;
+  min-width: 960px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 30px;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.coa-appendix-label {
+  text-align: right;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.coa-form-header {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.coa-form-header h3 {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.coa-form-subtitle {
+  margin: 0 auto 2px;
+  min-width: 280px;
+  display: inline-block;
+  border-bottom: 1px solid #111111;
+  padding: 0 12px 1px;
+  font-size: 11px;
+  font-style: italic;
+}
+
+.coa-form-as-at {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.coa-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.coa-meta-line {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.coa-underline {
+  display: inline-block;
+  min-width: 140px;
+  border-bottom: 1px solid #111111;
+  padding: 0 6px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.coa-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 11px;
+}
+
+.coa-table th,
+.coa-table td {
+  border: 1px solid #111111;
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: middle;
+  background: #ffffff;
+  color: #111111;
+  font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+.coa-table th {
+  text-align: center;
+  font-weight: 700;
+  background: #f8fafc;
+  font-size: 10.5px;
+}
+
+.coa-table td.coa-num,
+.coa-table th.coa-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.coa-table td.coa-center {
+  text-align: center;
+}
+
+.coa-table tr.coa-total-row td {
+  font-weight: 700;
+  background: #f8fafc;
+}
+
+.coa-signatories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+  page-break-inside: avoid;
+}
+
+.coa-signatories-iirup {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.coa-signatory-box {
+  display: grid;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.coa-signatory-label {
+  font-weight: 700;
+  margin: 0;
+}
+
+.coa-signatory-cert {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.coa-signature-line {
+  margin-top: 22px;
+  border-top: 1px solid #111111;
+  padding-top: 4px;
+  text-align: center;
+}
+
+.coa-signature-name {
+  font-weight: 700;
+  text-transform: uppercase;
+  min-height: 16px;
+}
+
+.coa-signature-role {
+  font-size: 10.5px;
+  color: #333333;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .top-nav,
+  .page-header,
+  .report-controls-panel,
+  .nav-panel,
+  .coa-preview-toolbar {
+    display: none !important;
+  }
+
+  .page-shell {
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .grid {
+    display: block !important;
+  }
+
+  #coaReportPreviewSection {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .coa-sheet-wrap {
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  .coa-sheet {
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Losses, Disposed, Calamity & Sales */
+.adjustments-editor {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fbfcff;
+}
+
+.adjustment-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.adjustment-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: var(--text);
+}
+
+.adjustment-toggle-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.adj-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--navy-soft);
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.adjustment-toggle-btn.is-active .adj-badge {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.adjustment-panels {
+  display: grid;
+  gap: 12px;
+}
+
+.adjustment-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+.adjustment-panel.hidden {
+  display: none;
+}
+
+.adjustment-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.92rem;
+  color: var(--navy);
+}
+
+.adjustment-lines {
+  display: grid;
+  gap: 10px;
+}
+
+.adjustment-line {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.45fr) minmax(160px, 0.55fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.adjustment-line-calamity {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) auto;
+}
+
+.calamity-typhoon-wrap.hidden {
+  display: none;
+}
+
+.adjustment-add-btn {
+  justify-self: start;
+}
+
+@media (max-width: 640px) {
+  .adjustment-line,
+  .adjustment-line-calamity {
+    grid-template-columns: 1fr;
+  }
+}

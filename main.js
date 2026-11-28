@@ -12,6 +12,16 @@ const state = {
 };
 
 const PROPERTY_CLASSIFICATIONS = {
+  "01": {
+    name: "Office Supplies",
+    subcategories: [
+      { code: "10", name: "Desk and Workspace Essentials", uacsCode: "10405020" },
+      { code: "20", name: "Paper and Mailing Products", uacsCode: "10405020" },
+      { code: "30", name: "Filing and Document Management", uacsCode: "10405020" },
+      { code: "40", name: "Office Equipment and Technology", uacsCode: "10405020" },
+      { code: "50", name: "Planning and Presentation", uacsCode: "10405020" },
+    ],
+  },
   "10": {
     name: "Land Assets",
     subcategories: [
@@ -181,6 +191,7 @@ const PROPERTY_CLASSIFICATIONS = {
       { code: "10", name: "Standard Textbooks (Per Subject Area)", uacsCode: "10607020" },
       { code: "20", name: "Reference Manuals / Dictionaries / Encyclopedias", uacsCode: "10607020" },
       { code: "30", name: "Multimedia Learning Kits (Educational Flash Drives/DVD modules)", uacsCode: "10607020" },
+      { code: "40", name: "Learning Modules", uacsCode: "10607020" },
     ],
   },
 };
@@ -304,7 +315,7 @@ const isInventoryListPage = window.location.pathname.endsWith("/inventory-list.h
 const isStockCardItemPage = window.location.pathname.endsWith("/stock-card-item.html") || window.location.pathname.endsWith("stock-card-item.html");
 const isSettingsPage = window.location.pathname.endsWith("/settings.html") || window.location.pathname.endsWith("settings.html");
 const isUserSettingsPage = window.location.pathname.endsWith("/user-settings.html") || window.location.pathname.endsWith("user-settings.html");
-const isAccountPage = window.location.pathname.endsWith("/profile.html") || window.location.pathname.endsWith("profile.html") || isSettingsPage || isUserSettingsPage;
+const isAccountPage = window.location.pathname.split("/").pop() === "profile.html" || isSettingsPage || isUserSettingsPage;
 setActiveNavigationLink();
 const stockInModal = document.querySelector("#stockInModal");
 const stockOutModal = document.querySelector("#stockOutModal");
@@ -366,19 +377,21 @@ function setActiveNavigationLink() {
 
   navLinks.querySelectorAll("a").forEach((link) => {
     const linkedPage = link.getAttribute("href") || "";
-    const isActive = linkedPage === currentPage || (stockCardPages.has(currentPage) && linkedPage === "stock-card.html");
+    const isActive = linkedPage === currentPage || (["personnel-profile.html", "personnel-new.html", "personnel-edit.html"].includes(currentPage) && linkedPage === "teachers.html") || (stockCardPages.has(currentPage) && linkedPage === "stock-card.html");
     link.classList.toggle("active", isActive);
     link.setAttribute("aria-label", link.textContent.trim());
     link.setAttribute("title", link.textContent.trim());
   });
 }
 
+document.querySelector("#teacherOfficeType")?.addEventListener("change", () => updateTeacherOfficeTypeUI());
+
 if (teacherForm) {
   teacherForm.addEventListener("submit", handleTeacherSubmit);
 }
 
 if (openTeacherModalBtn) {
-  openTeacherModalBtn.addEventListener("click", openAddTeacherModal);
+  // Add Personnel is a normal link to its dedicated page.
 }
 
 if (closeAddTeacherModalBtn) {
@@ -676,6 +689,7 @@ async function initializeApp() {
       return;
     }
     await refreshData();
+    initializePersonnelFormPage();
     if (isDashboardPage) await initializeUsersPage();
   } catch (error) {
     console.error(error);
@@ -823,7 +837,9 @@ async function apiFetch(path, options = {}) {
       throw new Error("Authentication required");
     }
 
-    const message = await response.text();
+    const rawMessage = await response.text();
+    let message = rawMessage;
+    try { message = JSON.parse(rawMessage).error || rawMessage; } catch (error) { /* Plain-text response. */ }
     throw new Error(message || `Request failed: ${response.status}`);
   }
 
@@ -851,6 +867,8 @@ function render() {
   updateSchoolFieldVisibility();
   renderBookAutocomplete();
   renderRequestedInventoryItem();
+  renderPersonnelProfile();
+  renderReportsPage();
 }
 
 function renderRequestedInventoryItem() {
@@ -860,6 +878,12 @@ function renderRequestedInventoryItem() {
     document.body.classList.add("inventory-detail-page");
     if (closeModalBtn) closeModalBtn.textContent = "Back to Inventory List";
     openEditModal(itemId);
+    const deleteViewedItemBtn = document.querySelector("#deleteViewedItemBtn");
+    if (deleteViewedItemBtn && state.auth.authenticated) {
+      deleteViewedItemBtn.dataset.itemId = itemId;
+      deleteViewedItemBtn.classList.remove("hidden");
+      deleteViewedItemBtn.onclick = handleInventoryTableClick;
+    }
   }
 }
 
@@ -1186,7 +1210,7 @@ function renderSchoolAutocomplete() {
       : input.value || "";
 
     if (input.tagName === "SELECT") {
-      const officeType = input === itemSchoolNameInput ? itemOfficeTypeInput?.value : input === editItemSchoolNameInput ? editItemOfficeTypeInput?.value : "";
+      const officeType = input === itemSchoolNameInput ? itemOfficeTypeInput?.value : input === editItemSchoolNameInput ? editItemOfficeTypeInput?.value : input === teacherSchoolNameInput ? document.querySelector("#teacherOfficeType")?.value : input === editTeacherSchoolNameInput ? document.querySelector("#editTeacherOfficeType")?.value : "";
       const availableSchools = ["ES", "HS"].includes(officeType) ? getSchoolsForOfficeType(officeType, schoolNames) : schoolNames;
       input.innerHTML = [
         '<option value="">Select school</option>',
@@ -1212,6 +1236,22 @@ function inferOfficeType(name) {
 function getSchoolsForOfficeType(type, names = getSchoolNames()) {
   const schools = Object.keys(type === "ES" ? ELEMENTARY_SCHOOL_CODES : HIGH_SCHOOL_CODES);
   return hasAssignedScope() ? schools.filter((school) => names.includes(school)) : schools;
+}
+
+function updateTeacherOfficeTypeUI(prefix = "") {
+  const office = document.querySelector(prefix === "edit" ? "#editTeacherOfficeType" : "#teacherOfficeType");
+  const school = prefix === "edit" ? editTeacherSchoolNameInput : teacherSchoolNameInput;
+  if (!office || !school) return;
+  if (hasAssignedScope() && getAssignedSchools().length === 1) {
+    office.value = inferOfficeType(getAssignedSchools()[0]);
+  }
+  const showSchool = ["ES", "HS"].includes(office.value);
+  const label = school.closest("label");
+  label.classList.toggle("hidden", !showSchool);
+  label.hidden = !showSchool;
+  school.required = showSchool;
+  if (!showSchool) school.value = "";
+  renderSchoolAutocomplete();
 }
 
 function updateOfficeTypeUI(prefix) {
@@ -1258,10 +1298,11 @@ function renderSchoolFilter() {
   const officeType = filterOfficeType?.value;
   const wrap = filterSchool.closest("label");
   const showSchool = ["ES", "HS"].includes(officeType);
+  const showSchoolFilter = showSchool || (isInventoryListPage && officeType === "All");
   if (filterOfficeType) {
-    wrap?.classList.toggle("hidden", !showSchool);
-    if (wrap) wrap.hidden = !showSchool;
-    if (!showSchool) {
+    wrap?.classList.toggle("hidden", !showSchoolFilter);
+    if (wrap) wrap.hidden = !showSchoolFilter;
+    if (!showSchoolFilter) {
       filterSchool.innerHTML = '<option value="All">All Schools</option>';
       return;
     }
@@ -1274,8 +1315,8 @@ function renderSchoolFilter() {
   filterSchool.innerHTML = `<option value="All">All Schools</option>${schoolOptions}`;
 
   if (hasAssignedScope()) {
-    const assignedSchools = getAssignedSchools();
-    filterSchool.value = assignedSchools.includes(selectedSchool) ? selectedSchool : assignedSchools[0];
+    const assignedSchools = getAssignedSchools().filter((school) => schoolNames.includes(school));
+    filterSchool.value = assignedSchools.includes(selectedSchool) ? selectedSchool : assignedSchools.length === 1 ? assignedSchools[0] : "All";
     filterSchool.disabled = assignedSchools.length === 1;
     return;
   }
@@ -1306,20 +1347,16 @@ async function handleTeacherSubmit(event) {
   const teacher = collectTeacherFormData("");
 
   try {
-    await apiFetch("/api/teachers", {
+    const saved = await apiFetch("/api/teachers", {
       method: "POST",
       body: JSON.stringify(teacher),
     });
 
-    teacherForm.reset();
-    document.querySelector("#teacherCurrentPosition").value = "Principal I";
-    document.querySelector("#teacherCivilStatus").value = "Single";
-    document.querySelector("#teacherGender").value = "Female";
-    closeAddTeacherModal();
-    await refreshData();
+    window.location.href = `personnel-profile.html?id=${encodeURIComponent(saved.id)}`;
+    return;
   } catch (error) {
     console.error(error);
-    window.alert("Unable to save teacher.");
+    document.querySelector("#personnelFormMessage").textContent = error.message || "Unable to save personnel.";
   }
 }
 
@@ -1358,7 +1395,8 @@ function renderTeachers() {
       .filter(Boolean)
       .join(" • ");
     card.querySelector(".pill").textContent = `${assignedCount} assigned`;
-    card.querySelector("[data-action='edit-teacher']").dataset.teacherId = teacher.id;
+    card.querySelector("[data-action='view-teacher']").href = `personnel-profile.html?id=${encodeURIComponent(teacher.id)}`;
+    card.querySelector("[data-action='edit-teacher']").href = `personnel-edit.html?id=${encodeURIComponent(teacher.id)}`;
     card.querySelector("[data-action='delete-teacher']").dataset.teacherId = teacher.id;
 
     if (!state.auth.authenticated && actions) {
@@ -1402,7 +1440,6 @@ async function handleTeacherListClick(event) {
       showAuthRequiredMessage();
       return;
     }
-    openTeacherModal(editButton.dataset.teacherId);
     return;
   }
 
@@ -1415,13 +1452,7 @@ async function handleTeacherListClick(event) {
     return;
   }
 
-  try {
-    await apiFetch(`/api/teachers/${deleteButton.dataset.teacherId}`, { method: "DELETE" });
-    await refreshData();
-  } catch (error) {
-    console.error(error);
-    window.alert("Unable to delete teacher.");
-  }
+  openDeleteTeacherModal(deleteButton.dataset.teacherId);
 }
 
 async function handleEditTeacherSubmit(event) {
@@ -1443,11 +1474,10 @@ async function handleEditTeacherSubmit(event) {
       body: JSON.stringify(collectTeacherFormData("edit")),
     });
 
-    closeTeacherModal();
-    await refreshData();
+    window.location.href = `personnel-profile.html?id=${encodeURIComponent(editingTeacherId)}`;
   } catch (error) {
     console.error(error);
-    window.alert("Unable to update teacher.");
+    document.querySelector("#personnelFormMessage").textContent = error.message || "Unable to update personnel.";
   }
 }
 
@@ -1509,6 +1539,10 @@ async function handleInventorySubmit(event) {
     teacherId,
     assignedDate: normalizeAssignedDate(document.querySelector("#itemAssignedDate").value, teacherId),
     notes: document.querySelector("#itemNotes").value.trim(),
+    lossesEntries: getAdjustmentEntriesValue("", "losses"),
+    disposedEntries: getAdjustmentEntriesValue("", "disposed"),
+    calamityEntries: getAdjustmentEntriesValue("", "calamity"),
+    salesEntries: getAdjustmentEntriesValue("", "sales"),
   };
 
   try {
@@ -1541,6 +1575,7 @@ async function handleInventorySubmit(event) {
     updateCreateTotalAmount();
     validateCreateUsabilityBreakdown();
     updateAcquiredDetailsUI("");
+    resetAdjustmentEntries("");
     await refreshData();
   } catch (error) {
     console.error(error);
@@ -2350,6 +2385,7 @@ function handleOfficeFilterChange() {
   if (filterSchool) filterSchool.value = "All";
   renderSchoolFilter();
   handleInventoryFilterChange();
+  handleTeacherFilterChange();
 }
 
 function handleTeacherFilterChange() {
@@ -2365,10 +2401,15 @@ function handleSchoolFilterChange() {
 }
 
 function getFilteredTeachers() {
+  const officeFilterValue = filterOfficeType ? filterOfficeType.value : "All";
   const schoolFilterValue = filterSchool ? filterSchool.value : "All";
   const searchValue = teacherSearchInput ? teacherSearchInput.value.trim().toLowerCase() : "";
 
   return state.teachers.filter((teacher) => {
+    const officeType = Object.prototype.hasOwnProperty.call(ELEMENTARY_SCHOOL_CODES, teacher.schoolName) ? "ES"
+      : Object.prototype.hasOwnProperty.call(HIGH_SCHOOL_CODES, teacher.schoolName) ? "HS"
+      : inferOfficeType(teacher.schoolName);
+    const officeMatch = officeFilterValue === "All" || officeType === officeFilterValue;
     const schoolMatch = schoolFilterValue === "All" || teacher.schoolName === schoolFilterValue;
     const searchMatch =
       !searchValue ||
@@ -2388,7 +2429,7 @@ function getFilteredTeachers() {
         .toLowerCase()
         .includes(searchValue);
 
-    return schoolMatch && searchMatch;
+    return officeMatch && schoolMatch && searchMatch;
   });
 }
 
@@ -2463,6 +2504,10 @@ async function handleInventoryTableClick(event) {
 
   try {
     await apiFetch(`/api/inventory/${itemId}`, { method: "DELETE" });
+    if (document.body.classList.contains("inventory-detail-page")) {
+      window.location.replace("inventory-list.html");
+      return;
+    }
     await refreshData();
   } catch (error) {
     console.error(error);
@@ -2540,6 +2585,7 @@ function openEditModal(itemId) {
   editItemTeacher.value = item.teacherId || "";
   document.querySelector("#editItemAssignedDate").value = item.assignedDate || "";
   document.querySelector("#editItemNotes").value = item.notes || "";
+  renderAdjustmentEntries("edit", item);
   editModal.classList.remove("hidden");
 }
 
@@ -2606,6 +2652,10 @@ async function handleEditInventorySubmit(event) {
     teacherId,
     assignedDate: normalizeAssignedDate(document.querySelector("#editItemAssignedDate").value, teacherId),
     notes: document.querySelector("#editItemNotes").value.trim(),
+    lossesEntries: getAdjustmentEntriesValue("edit", "losses"),
+    disposedEntries: getAdjustmentEntriesValue("edit", "disposed"),
+    calamityEntries: getAdjustmentEntriesValue("edit", "calamity"),
+    salesEntries: getAdjustmentEntriesValue("edit", "sales"),
   };
 
   try {
@@ -2829,6 +2879,10 @@ function handleTeacherModalBackdropClick(event) {
 }
 
 function renderErrorState(message) {
+  const profileMessage = document.querySelector("#personnelProfileMessage");
+  if (profileMessage) profileMessage.textContent = message;
+  const formMessage = document.querySelector("#personnelFormMessage");
+  if (formMessage) formMessage.textContent = message;
   if (heroStats) {
     heroStats.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
   }
@@ -2850,7 +2904,9 @@ function collectTeacherFormData(prefix) {
     firstName: get("FirstName").value.trim(),
     middleName: get("MiddleName").value.trim(),
     suffixName: get("SuffixName").value.trim(),
-    schoolName: get("SchoolName").value.trim(),
+    schoolName: !["ES", "HS"].includes(get("OfficeType").value)
+      ? get("OfficeType").value
+      : get("SchoolName").value.trim(),
     department: get("Department").value.trim(),
     currentPosition: get("CurrentPosition").value,
     email: get("Email").value.trim(),
@@ -3220,7 +3276,7 @@ function reorderAddInventoryFields() {
     "itemAcquiredType", "itemAcquiredDetails", "itemReferenceNumber",
     "itemQuantity", "itemTotalAmount", "itemQuantityPerPropertyCard", "itemQuantityPerPhysicalCount",
     "itemUsableCount", "itemNonUsableCount", "itemIcsNumberSource", "itemIcsNumberDistribute",
-    "itemTeacher", "itemAssignedDate", "itemLocation", "itemStatus", "itemNotes",
+    "itemTeacher", "itemAssignedDate", "itemLocation", "itemStatus", "itemAdjustmentsWrap", "itemNotes",
   ];
 
   if (!grid) {
@@ -3229,7 +3285,7 @@ function reorderAddInventoryFields() {
 
   orderedFieldIds.forEach((id) => {
     const element = document.querySelector(`#${id}`);
-    const field = element?.matches("label, .bundle-items-editor") ? element : element?.closest("label");
+    const field = element?.matches("label, .bundle-items-editor, .adjustments-editor") ? element : element?.closest("label");
     if (field) {
       grid.append(field);
     }
@@ -3457,28 +3513,32 @@ function formatStatusLabel(status) {
   return status;
 }
 
-function openTeacherModal(teacherId) {
-  if (!state.auth.authenticated) {
-    showAuthRequiredMessage();
+function initializePersonnelFormPage() {
+  const page = document.querySelector("#personnelFormPage");
+  if (!page) return;
+  if (page.dataset.mode === "new") {
+    updateTeacherOfficeTypeUI();
     return;
   }
-
-  if (!editTeacherModal || !editTeacherForm) {
-    return;
-  }
-
+  const teacherId = new URLSearchParams(window.location.search).get("id");
   const teacher = state.teachers.find((entry) => entry.id === teacherId);
-
   if (!teacher) {
+    editTeacherForm.hidden = true;
+    document.querySelector("#personnelFormMessage").textContent = "Personnel not found or outside your permitted office or school.";
     return;
   }
-
+  const back = document.querySelector("#personnelFormBack");
+  back.href = `personnel-profile.html?id=${encodeURIComponent(teacher.id)}`;
+  back.textContent = "Back to Profile";
   editingTeacherId = teacher.id;
   document.querySelector("#editTeacherLastName").value = teacher.lastName || "";
   document.querySelector("#editTeacherFirstName").value = teacher.firstName || "";
   document.querySelector("#editTeacherMiddleName").value = teacher.middleName || "";
   document.querySelector("#editTeacherSuffixName").value = teacher.suffixName || "";
-  document.querySelector("#editTeacherSchoolName").value = teacher.schoolName || "Landahan Elementary School";
+  document.querySelector("#editTeacherOfficeType").value = Object.prototype.hasOwnProperty.call(ELEMENTARY_SCHOOL_CODES, teacher.schoolName) ? "ES"
+    : Object.prototype.hasOwnProperty.call(HIGH_SCHOOL_CODES, teacher.schoolName) ? "HS" : inferOfficeType(teacher.schoolName);
+  updateTeacherOfficeTypeUI("edit");
+  document.querySelector("#editTeacherSchoolName").value = teacher.schoolName || "";
   document.querySelector("#editTeacherDepartment").value = teacher.department || "";
   document.querySelector("#editTeacherCurrentPosition").value = teacher.currentPosition || "Principal I";
   document.querySelector("#editTeacherEmail").value = teacher.email || "";
@@ -3492,7 +3552,6 @@ function openTeacherModal(teacherId) {
   document.querySelector("#editTeacherSssNumber").value = teacher.sssNumber || "";
   document.querySelector("#editTeacherCivilStatus").value = teacher.civilStatus || "Single";
   document.querySelector("#editTeacherGender").value = teacher.gender || "Female";
-  editTeacherModal.classList.remove("hidden");
 }
 
 function openAddTeacherModal() {
@@ -3506,7 +3565,7 @@ function openAddTeacherModal() {
   }
 
   teacherForm.reset();
-  document.querySelector("#teacherSchoolName").value = "Landahan Elementary School";
+  updateTeacherOfficeTypeUI();
   document.querySelector("#teacherCurrentPosition").value = "Principal I";
   document.querySelector("#teacherCivilStatus").value = "Single";
   document.querySelector("#teacherGender").value = "Female";
@@ -3519,7 +3578,7 @@ function closeAddTeacherModal() {
   }
 
   teacherForm.reset();
-  document.querySelector("#teacherSchoolName").value = "Landahan Elementary School";
+  updateTeacherOfficeTypeUI();
   document.querySelector("#teacherCurrentPosition").value = "Principal I";
   document.querySelector("#teacherCivilStatus").value = "Single";
   document.querySelector("#teacherGender").value = "Female";
@@ -3658,3 +3717,788 @@ function handleStockOutModalBackdropClick(event) {
     closeStockOutModal();
   }
 }
+
+let deletingTeacherId = null;
+let deletingTeacherBusy = false;
+const deleteTeacherModal = document.querySelector("#deleteTeacherModal");
+const deleteTeacherForm = document.querySelector("#deleteTeacherForm");
+
+function closeDeleteTeacherModal() {
+  if (deletingTeacherBusy) return;
+  deleteTeacherModal?.classList.add("hidden");
+  deletingTeacherId = null;
+}
+
+function openDeleteTeacherModal(teacherId) {
+  const teacher = state.teachers.find((entry) => entry.id === teacherId);
+  if (!teacher || !deleteTeacherModal) return;
+  deletingTeacherId = teacherId;
+  const assignedCount = state.inventory.filter((item) => item.teacherId === teacherId).length;
+  const candidates = state.teachers.filter((entry) => entry.id !== teacherId && entry.schoolName === teacher.schoolName);
+  const select = document.querySelector("#replacementTeacherId");
+  select.innerHTML = '<option value="">Select personnel</option>' + candidates.map((entry) =>
+    `<option value="${escapeHtml(entry.id)}">${escapeHtml(getTeacherDisplayName(entry))}</option>`).join("");
+  select.required = assignedCount > 0;
+  document.querySelector("#replacementTeacherLabel").hidden = assignedCount === 0;
+  document.querySelector("#deleteTeacherSummary").textContent = assignedCount
+    ? `${getTeacherDisplayName(teacher)} has ${assignedCount} assigned inventory record(s). Choose personnel in the same office or school to receive all assigned items before this record is removed.`
+    : `Remove ${getTeacherDisplayName(teacher)}? This personnel has no assigned items.`;
+  document.querySelector("#deleteTeacherMessage").textContent = assignedCount && !candidates.length
+    ? "Add another personnel in the same office or school before removing this record." : "";
+  const button = document.querySelector("#confirmDeleteTeacherBtn");
+  button.disabled = assignedCount > 0 && !candidates.length;
+  button.textContent = assignedCount ? "Transfer Items and Remove Personnel" : "Remove Personnel";
+  deleteTeacherModal.classList.remove("hidden");
+  (assignedCount && candidates.length ? select : document.querySelector("#closeDeleteTeacherModalBtn")).focus();
+}
+
+document.querySelector("#closeDeleteTeacherModalBtn")?.addEventListener("click", closeDeleteTeacherModal);
+deleteTeacherModal?.addEventListener("click", (event) => {
+  if (event.target === deleteTeacherModal) closeDeleteTeacherModal();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeDeleteTeacherModal();
+});
+deleteTeacherForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!deletingTeacherId || deletingTeacherBusy) return;
+  const button = document.querySelector("#confirmDeleteTeacherBtn");
+  deletingTeacherBusy = true;
+  button.disabled = true;
+  document.querySelector("#deleteTeacherMessage").textContent = "";
+  try {
+    await apiFetch(`/api/teachers/${encodeURIComponent(deletingTeacherId)}`, {
+      method: "DELETE",
+      body: JSON.stringify({ replacementTeacherId: document.querySelector("#replacementTeacherId").value || null }),
+    });
+    deletingTeacherBusy = false;
+    const removedTeacherId = deletingTeacherId;
+    closeDeleteTeacherModal();
+    state.teachers = state.teachers.filter((teacher) => teacher.id !== removedTeacherId);
+    renderTeachers();
+    try { await refreshData(); }
+    catch (error) { window.alert("Personnel removed successfully. Reload the page to refresh the item assignments."); }
+  } catch (error) {
+    document.querySelector("#deleteTeacherMessage").textContent = error.message || "Unable to remove personnel. Please try again.";
+  } finally {
+    deletingTeacherBusy = false;
+    button.disabled = false;
+  }
+});
+
+const profileTeacherId = new URLSearchParams(window.location.search).get("id");
+let profileTransferBusy = false;
+const personnelProfilePage = document.querySelector("#personnelProfilePage");
+
+function renderPersonnelProfile() {
+  if (!personnelProfilePage) return;
+  const teacher = state.teachers.find((entry) => entry.id === profileTeacherId);
+  if (!teacher) {
+    document.querySelector("#personnelProfileTitle").textContent = "Personnel Not Found";
+    document.querySelector("#personnelProfileMessage").textContent = profileTeacherId
+      ? "This personnel was removed or is outside your permitted office or school."
+      : "Select a personnel from the Personnel listing to view their profile.";
+    document.querySelector("#personnelProfileDetails").innerHTML = "";
+    document.querySelector("#personnelAssignedItems").innerHTML = "";
+    return;
+  }
+  const message = document.querySelector("#personnelProfileMessage");
+  if (message.textContent === "Loading personnel profile…") message.textContent = "";
+  document.title = `${getTeacherDisplayName(teacher)} | Personnel Profile | SAiMS`;
+  const editLink = document.querySelector("#editPersonnelProfileLink");
+  editLink.href = `personnel-edit.html?id=${encodeURIComponent(teacher.id)}`;
+  editLink.classList.toggle("hidden", !state.auth.authenticated);
+  document.querySelector("#personnelProfileTitle").textContent = getTeacherDisplayName(teacher);
+  document.querySelector("#personnelProfileAvatar").textContent = [teacher.firstName, teacher.lastName].filter(Boolean).map((part) => part.trim().charAt(0)).join("").toUpperCase() || "P";
+  document.querySelector("#personnelProfileRole").textContent = [teacher.currentPosition, teacher.department].filter(Boolean).join(" · ") || "Personnel";
+  document.querySelector("#personnelProfileOffice").textContent = teacher.schoolName || "No office or school recorded";
+  const details = [
+    ["Office / School", teacher.schoolName], ["Department", teacher.department],
+    ["Position", teacher.currentPosition], ["Email", teacher.email],
+    ["Gender", teacher.gender], ["Civil Status", teacher.civilStatus],
+    ["Date Hired in Toledo", teacher.dateHiredToledo], ["Date Hired in Government", teacher.dateHiredGovernment],
+  ];
+  document.querySelector("#personnelProfileDetails").innerHTML = details.map(([label, value]) =>
+    `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value || "—")}</dd></div>`).join("");
+  const items = state.inventory.filter((item) => item.teacherId === teacher.id);
+  const candidates = state.teachers.filter((entry) => entry.id !== teacher.id && entry.schoolName === teacher.schoolName);
+  document.querySelector("#profileAssignedCount").textContent = items.length.toLocaleString();
+  document.querySelector("#profileTotalQuantity").textContent = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0).toLocaleString();
+  document.querySelector("#profileCategoryCount").textContent = new Set(items.map((item) => item.category).filter(Boolean)).size.toLocaleString();
+  document.querySelector("#personnelAssignedHeading").textContent = `Assigned items (${items.length})`;
+  const wrap = document.querySelector("#personnelAssignedItems");
+  if (!items.length) {
+    wrap.innerHTML = '<div class="profile-empty"><span aria-hidden="true">□</span><h3>No assigned items yet</h3><p>Items assigned to this personnel will appear here.</p></div>';
+    filterPersonnelProfileItems();
+    return;
+  }
+  const options = candidates.map((entry) => `<option value="${escapeHtml(entry.id)}">${escapeHtml(getTeacherDisplayName(entry))}</option>`).join("");
+  wrap.innerHTML = `<table class="profile-items-table"><thead><tr><th scope="col">Item / Property no.</th><th scope="col">Quantity</th><th scope="col">Status</th><th scope="col">Assigned</th><th scope="col">Transfer</th></tr></thead><tbody>${items.map((item, index) =>
+    `<tr data-profile-item-search="${escapeHtmlAttribute([item.name, item.assetTag, item.status].filter(Boolean).join(" ").toLowerCase())}"><td><a class="profile-item-name" href="inventory-item.html?id=${encodeURIComponent(item.id)}">${escapeHtml(item.name || "—")}</a><span class="profile-property-number">${escapeHtml(item.assetTag || "No property number")}</span></td><td class="profile-quantity">${escapeHtml(String(item.quantity ?? 0))}<small>${escapeHtml(item.unitOfMeasurement || "units")}</small></td><td><span class="profile-status">${escapeHtml(item.status || "—")}</span></td><td class="profile-date">${escapeHtml(item.assignedDate || "—")}</td><td>${!state.auth.authenticated
+      ? '<span class="notes">Log in to transfer items.</span>'
+      : !candidates.length ? '<span class="notes">Add another personnel in the same office or school to transfer.</span>'
+      : `<form data-transfer-item="${escapeHtml(item.id)}" class="profile-transfer-form"><label for="profileRecipient${index}" class="profile-transfer-label">Transfer to</label><select id="profileRecipient${index}" name="replacementTeacherId" required><option value="">Select personnel</option>${options}</select><button class="ghost-btn" type="submit">Transfer Item</button></form>`}</td></tr>`
+  ).join("")}</tbody></table>`;
+  filterPersonnelProfileItems();
+}
+
+document.querySelector("#personnelAssignedItems")?.addEventListener("submit", async (event) => {
+  const form = event.target.closest("[data-transfer-item]");
+  if (!form) return;
+  event.preventDefault();
+  if (profileTransferBusy || !state.auth.authenticated) return;
+  const recipientId = form.elements.replacementTeacherId.value;
+  const recipient = state.teachers.find((entry) => entry.id === recipientId);
+  const item = state.inventory.find((entry) => entry.id === form.dataset.transferItem);
+  if (!recipient || !item) return;
+  if (!window.confirm(`Transfer ${item.name} (${item.assetTag || "no property number"}) to ${getTeacherDisplayName(recipient)}? This transfers the entire inventory record.`)) return;
+  profileTransferBusy = true;
+  personnelProfilePage.querySelectorAll("button, select").forEach((field) => { field.disabled = true; });
+  const message = document.querySelector("#personnelProfileMessage");
+  message.textContent = "Transferring item…";
+  try {
+    await apiFetch(`/api/inventory/${encodeURIComponent(item.id)}/transfer`, {
+      method: "POST",
+      body: JSON.stringify({ sourceTeacherId: profileTeacherId, replacementTeacherId: recipientId }),
+    });
+    // Reflect the saved transfer even if refreshing unrelated data fails.
+    item.teacherId = recipientId;
+    renderPersonnelProfile();
+    message.textContent = `Item transferred to ${getTeacherDisplayName(recipient)}.`;
+    try { await refreshData(); renderPersonnelProfile(); }
+    catch (error) { message.textContent += " Reload the page to refresh all records."; }
+  } catch (error) {
+    message.textContent = error.message || "Unable to transfer item.";
+  } finally {
+    profileTransferBusy = false;
+    personnelProfilePage.querySelectorAll("button, select").forEach((field) => { field.disabled = false; });
+  }
+});
+
+document.querySelector("#editTeacherOfficeType")?.addEventListener("change", () => updateTeacherOfficeTypeUI("edit"));
+
+function filterPersonnelProfileItems() {
+  const input = document.querySelector("#profileItemSearch");
+  if (!input) return;
+  const query = input.value.trim().toLowerCase();
+  const rows = [...document.querySelectorAll("[data-profile-item-search]")];
+  let visible = 0;
+  rows.forEach((row) => {
+    const matches = !query || row.dataset.profileItemSearch.includes(query);
+    row.hidden = !matches;
+    if (matches) visible++;
+  });
+  document.querySelector("#profileSearchCount").textContent = query ? `${visible} of ${rows.length} records` : `${rows.length} records`;
+  document.querySelector("#profileNoSearchResults").hidden = !rows.length || visible > 0;
+}
+
+document.querySelector("#profileItemSearch")?.addEventListener("input", filterPersonnelProfileItems);
+
+let activeCoaReportType = "";
+
+const COA_FORM_META = {
+  iirup: {
+    appendix: "Appendix 74",
+    title: "INVENTORY AND INSPECTION REPORT OF UNSERVICEABLE PROPERTY",
+    subtitle: "(Unserviceable Property, Plant and Equipment / Semi-Expendable Property)",
+    kicker: "Unserviceable Property • Appendix 74",
+  },
+  rpcppe: {
+    appendix: "Appendix 73",
+    title: "REPORT ON THE PHYSICAL COUNT OF PROPERTY, PLANT AND EQUIPMENT",
+    subtitle: "(Type of Property, Plant and Equipment)",
+    kicker: "PPE • Appendix 73",
+  },
+  rpci: {
+    appendix: "Appendix 66",
+    title: "REPORT ON THE PHYSICAL COUNT OF INVENTORIES",
+    subtitle: "(Type of Inventory Item)",
+    kicker: "Inventories • Appendix 66",
+  },
+  rpcsp: {
+    appendix: "Annex A.8",
+    title: "REPORT ON THE PHYSICAL COUNT OF SEMI-EXPENDABLE PROPERTY",
+    subtitle: "(Type of Semi-Expendable Property)",
+    kicker: "Semi-Expendable • Annex A.8",
+  },
+};
+
+function renderReportsPage() {
+  const reportSchoolFilter = document.querySelector("#reportSchoolFilter");
+  const reportAccountableOfficer = document.querySelector("#reportAccountableOfficer");
+  const reportAsAtDate = document.querySelector("#reportAsAtDate");
+  if (!reportSchoolFilter || !reportAccountableOfficer) return;
+
+  if (reportAsAtDate && !reportAsAtDate.value) {
+    reportAsAtDate.value = todayISO();
+  }
+
+  const currentSchool = reportSchoolFilter.value;
+  const schoolNames = getSchoolNames();
+  reportSchoolFilter.innerHTML = [
+    ...(hasAssignedScope() && schoolNames.length === 1 ? [] : ['<option value="All">All Offices / Schools</option>']),
+    ...schoolNames.map((name) => `<option value="${escapeHtmlAttribute(name)}">${escapeHtml(name)}</option>`),
+  ].join("");
+  if (hasAssignedScope() && schoolNames.length === 1) {
+    reportSchoolFilter.value = schoolNames[0];
+    reportSchoolFilter.disabled = true;
+  } else if (currentSchool && [...reportSchoolFilter.options].some((opt) => opt.value === currentSchool)) {
+    reportSchoolFilter.value = currentSchool;
+  }
+
+  const currentOfficer = reportAccountableOfficer.value;
+  const filteredOfficers = state.teachers.filter((teacher) => {
+    const selectedSchool = reportSchoolFilter.value;
+    return !selectedSchool || selectedSchool === "All" || teacher.schoolName === selectedSchool;
+  });
+  reportAccountableOfficer.innerHTML = [
+    '<option value="">Select accountable officer (optional)</option>',
+    ...filteredOfficers.map((teacher) => `<option value="${escapeHtmlAttribute(teacher.id)}">${escapeHtml(getTeacherDisplayName(teacher))}</option>`),
+  ].join("");
+  if (currentOfficer && filteredOfficers.some((teacher) => teacher.id === currentOfficer)) {
+    reportAccountableOfficer.value = currentOfficer;
+  }
+
+  if (activeCoaReportType) {
+    renderCoaReportForm(activeCoaReportType, false);
+  }
+}
+
+function getCoaReportItems(reportType) {
+  const selectedSchool = document.querySelector("#reportSchoolFilter")?.value || "All";
+  const fundClusterFilter = (document.querySelector("#reportFundCluster")?.value || "").trim().toLowerCase();
+
+  return state.inventory.filter((item) => {
+    const schoolMatch = selectedSchool === "All" || item.schoolName === selectedSchool;
+    const fundMatch = !fundClusterFilter || String(item.fundClusterCode || "").toLowerCase().includes(fundClusterFilter);
+    if (!schoolMatch || !fundMatch) return false;
+
+    if (reportType === "iirup") return Number(item.nonUsableCount) > 0;
+    if (reportType === "rpcppe") return item.assetType === "PPE";
+    if (reportType === "rpci") return item.assetType === "Not Expandable";
+    if (reportType === "rpcsp") return item.assetType === "Semi-Expandable";
+    return false;
+  });
+}
+
+function formatCoaDate(isoDate) {
+  if (!isoDate) return "________________________";
+  return new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function formatCoaNumber(value) {
+  return new Intl.NumberFormat("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+}
+
+function renderCoaReportForm(reportType, shouldScroll = true) {
+  const previewSection = document.querySelector("#coaReportPreviewSection");
+  const sheet = document.querySelector("#coaReportSheet");
+  const meta = COA_FORM_META[reportType];
+  if (!previewSection || !sheet || !meta) return;
+
+  const items = getCoaReportItems(reportType);
+  if (!items.length && shouldScroll) {
+    window.alert("There are no matching items for this COA report with the selected filters.");
+    return;
+  }
+
+  activeCoaReportType = reportType;
+  document.querySelector("#coaPreviewKicker").textContent = meta.kicker;
+  document.querySelector("#coaPreviewTitle").textContent = meta.title;
+
+  const selectedSchool = document.querySelector("#reportSchoolFilter")?.value || "All";
+  const entityName = selectedSchool === "All" ? "Department of Education - Division of Toledo City" : selectedSchool;
+  const asAtDate = formatCoaDate(document.querySelector("#reportAsAtDate")?.value || todayISO());
+  const fundClusterInput = (document.querySelector("#reportFundCluster")?.value || "").trim();
+  const detectedFundClusters = [...new Set(items.map((item) => item.fundClusterCode).filter(Boolean))];
+  const fundCluster = fundClusterInput || detectedFundClusters.join(", ") || "____________";
+
+  const officerId = document.querySelector("#reportAccountableOfficer")?.value || "";
+  const officer = state.teachers.find((entry) => entry.id === officerId);
+  const officerName = officer ? getTeacherDisplayName(officer) : "(Name of Accountable Officer)";
+  const officerDesignation = officer?.currentPosition || "(Official Designation)";
+  const assumptionDate = formatCoaDate(document.querySelector("#reportAssumptionDate")?.value || officer?.dateHiredToledo || "");
+
+  const certifiedBy = (document.querySelector("#reportCertifiedBy")?.value || "").trim();
+  const approvedBy = (document.querySelector("#reportApprovedBy")?.value || "").trim();
+  const verifiedBy = (document.querySelector("#reportVerifiedBy")?.value || "").trim();
+
+  if (reportType === "iirup") {
+    let totalCostSum = 0;
+    const rowsHtml = items.length
+      ? items.map((item) => {
+          const qty = Number(item.nonUsableCount) || 0;
+          const unitCost = Number(item.amount) || 0;
+          const totalCost = qty * unitCost;
+          totalCostSum += totalCost;
+          const particulars = [item.name, item.description, item.brandName, item.modelNumber].filter(Boolean).join(" — ");
+          const remarks = [formatStatusLabel(item.status), item.location, item.notes].filter(Boolean).join(" • ");
+          return `<tr>
+            <td class="coa-center">${escapeHtml(item.dateReceived || item.yearAcquired || "—")}</td>
+            <td>${escapeHtml(particulars || "—")}</td>
+            <td class="coa-center">${escapeHtml(item.assetTag || "—")}</td>
+            <td class="coa-center">${qty}</td>
+            <td class="coa-num">${formatCoaNumber(unitCost)}</td>
+            <td class="coa-num">${formatCoaNumber(totalCost)}</td>
+            <td class="coa-num">—</td>
+            <td class="coa-num">—</td>
+            <td class="coa-num">${formatCoaNumber(totalCost)}</td>
+            <td>${escapeHtml(remarks || "Unserviceable")}</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="18" class="coa-center">No unserviceable items found for the selected filters.</td></tr>`;
+
+    sheet.innerHTML = `
+      <div class="coa-appendix-label">${escapeHtml(meta.appendix)}</div>
+      <div class="coa-form-header">
+        <h3>${escapeHtml(meta.title)}</h3>
+        <p class="coa-form-as-at">As at ${escapeHtml(asAtDate)}</p>
+      </div>
+      <div class="coa-meta-row">
+        <span><strong>Entity Name:</strong> <span class="coa-underline">${escapeHtml(entityName)}</span></span>
+        <span><strong>Fund Cluster:</strong> <span class="coa-underline">${escapeHtml(fundCluster)}</span></span>
+      </div>
+      <p class="coa-meta-line">
+        <span class="coa-underline">${escapeHtml(officerName)}</span>,
+        <span class="coa-underline">${escapeHtml(officerDesignation)}</span>,
+        <span class="coa-underline">${escapeHtml(entityName)}</span>
+      </p>
+      <table class="coa-table">
+        <thead>
+          <tr>
+            <th colspan="10">INVENTORY</th>
+            <th colspan="8">INSPECTION and DISPOSAL</th>
+          </tr>
+          <tr>
+            <th rowspan="2">Date Acquired</th>
+            <th rowspan="2">Particulars / Articles</th>
+            <th rowspan="2">Property No.</th>
+            <th rowspan="2">Qty</th>
+            <th rowspan="2">Unit Cost</th>
+            <th rowspan="2">Total Cost</th>
+            <th rowspan="2">Accumulated Depreciation</th>
+            <th rowspan="2">Accumulated Impairment Losses</th>
+            <th rowspan="2">Carrying Amount</th>
+            <th rowspan="2">Remarks</th>
+            <th colspan="5">DISPOSAL</th>
+            <th rowspan="2">Appraised Value</th>
+            <th colspan="2">RECORD OF SALES</th>
+          </tr>
+          <tr>
+            <th>Sale</th>
+            <th>Transfer</th>
+            <th>Destruction</th>
+            <th>Others</th>
+            <th>Total</th>
+            <th>OR No.</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="coa-total-row">
+            <td colspan="5" class="coa-num">TOTAL</td>
+            <td class="coa-num">₱${formatCoaNumber(totalCostSum)}</td>
+            <td class="coa-num">—</td>
+            <td class="coa-num">—</td>
+            <td class="coa-num">₱${formatCoaNumber(totalCostSum)}</td>
+            <td colspan="9"></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="coa-signatories coa-signatories-iirup">
+        <div class="coa-signatory-box">
+          <p class="coa-signatory-cert">I HEREBY request inspection and disposition, pursuant to Section 79 of PD 1445, of the property enumerated above.</p>
+          <p class="coa-signatory-label">Requested by:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(officer ? officerName : "")}</div>
+            <div class="coa-signature-role">Signature over Printed Name of Accountable Officer</div>
+          </div>
+          <p class="coa-signatory-label">Approved by:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(approvedBy)}</div>
+            <div class="coa-signature-role">Signature over Printed Name of Authorized Official</div>
+          </div>
+        </div>
+        <div class="coa-signatory-box">
+          <p class="coa-signatory-cert">I CERTIFY that I have inspected each and every article enumerated in this report, and that the disposition made thereof was, in my judgment, the best for the public interest.</p>
+          <p class="coa-signatory-label">Inspected by:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(certifiedBy)}</div>
+            <div class="coa-signature-role">Signature over Printed Name of Inspection Officer</div>
+          </div>
+          <p class="coa-signatory-label">Witness to Disposition:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(verifiedBy)}</div>
+            <div class="coa-signature-role">Signature over Printed Name of Witness / COA Representative</div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    const isRpcppe = reportType === "rpcppe";
+    const numberHeader = isRpcppe ? "PROPERTY NUMBER" : reportType === "rpci" ? "Stock Number" : "Semi-expendable Property No.";
+    const cardHeader = isRpcppe ? "QUANTITY per PROPERTY CARD" : "Balance Per Card (Quantity)";
+    const countHeader = isRpcppe ? "QUANTITY per PHYSICAL COUNT" : "On Hand Per Count (Quantity)";
+
+    let totalValueSum = 0;
+    let totalCardQty = 0;
+    let totalCountQty = 0;
+    let totalDiffQty = 0;
+    let totalDiffVal = 0;
+
+    const rowsHtml = items.length
+      ? items.map((item) => {
+          const unitValue = Number(item.amount) || 0;
+          const cardQty = Number(item.quantityPerPropertyCard) || 0;
+          const countQty = Number(item.quantityPerPhysicalCount ?? item.quantity) || 0;
+          const diffQty = countQty - cardQty;
+          const diffVal = diffQty * unitValue;
+          totalValueSum += countQty * unitValue;
+          totalCardQty += cardQty;
+          totalCountQty += countQty;
+          totalDiffQty += diffQty;
+          totalDiffVal += diffVal;
+
+          const desc = [item.description, item.brandName, item.modelNumber, item.serialNumber, item.bookTitle].filter(Boolean).join(" • ");
+          const remarks = [formatStatusLabel(item.status), item.location, item.notes].filter(Boolean).join(" — ");
+          return `<tr>
+            <td><strong>${escapeHtml(item.name || "—")}</strong>${item.category ? `<br><small>${escapeHtml(item.category)}</small>` : ""}</td>
+            <td>${escapeHtml(desc || "—")}</td>
+            <td class="coa-center">${escapeHtml(item.assetTag || "—")}</td>
+            <td class="coa-center">${escapeHtml(item.unitOfMeasurement || "unit")}</td>
+            <td class="coa-num">${formatCoaNumber(unitValue)}</td>
+            <td class="coa-center">${cardQty}</td>
+            <td class="coa-center">${countQty}</td>
+            <td class="coa-center">${diffQty}</td>
+            <td class="coa-num">${formatCoaNumber(diffVal)}</td>
+            <td>${escapeHtml(remarks || "—")}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="10" class="coa-center">No matching items found for the selected filters.</td></tr>`;
+
+    sheet.innerHTML = `
+      <div class="coa-appendix-label">${escapeHtml(meta.appendix)}</div>
+      <div class="coa-form-header">
+        <h3>${escapeHtml(meta.title)}</h3>
+        <p class="coa-form-subtitle">${escapeHtml(meta.subtitle)}</p>
+        <p class="coa-form-as-at">As at ${escapeHtml(asAtDate)}</p>
+      </div>
+      <div class="coa-meta-row">
+        <span><strong>Fund Cluster:</strong> <span class="coa-underline">${escapeHtml(fundCluster)}</span></span>
+        <span><strong>Entity Name:</strong> <span class="coa-underline">${escapeHtml(entityName)}</span></span>
+      </div>
+      <p class="coa-meta-line">
+        For which <span class="coa-underline">${escapeHtml(officerName)}</span>,
+        <span class="coa-underline">${escapeHtml(officerDesignation)}</span>,
+        <span class="coa-underline">${escapeHtml(entityName)}</span> is accountable, having assumed such accountability on
+        <span class="coa-underline">${escapeHtml(assumptionDate)}</span>.
+      </p>
+      <table class="coa-table">
+        <thead>
+          <tr>
+            <th rowspan="2">${isRpcppe ? "ARTICLE" : "Article"}</th>
+            <th rowspan="2">${isRpcppe ? "DESCRIPTION" : "Description"}</th>
+            <th rowspan="2">${numberHeader}</th>
+            <th rowspan="2">${isRpcppe ? "UNIT OF MEASURE" : "Unit of Measure"}</th>
+            <th rowspan="2">${isRpcppe ? "UNIT VALUE" : "Unit Value"}</th>
+            <th rowspan="2">${cardHeader}</th>
+            <th rowspan="2">${countHeader}</th>
+            <th colspan="2">${isRpcppe ? "SHORTAGE/OVERAGE" : "Shortage/Overage"}</th>
+            <th rowspan="2">${isRpcppe ? "REMARKS" : "Remarks"}</th>
+          </tr>
+          <tr>
+            <th>Quantity</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="coa-total-row">
+            <td colspan="4" class="coa-num">TOTAL (Physical Count Value)</td>
+            <td class="coa-num">₱${formatCoaNumber(totalValueSum)}</td>
+            <td class="coa-center">${totalCardQty}</td>
+            <td class="coa-center">${totalCountQty}</td>
+            <td class="coa-center">${totalDiffQty}</td>
+            <td class="coa-num">₱${formatCoaNumber(totalDiffVal)}</td>
+            <td>${items.length} item(s)</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="coa-signatories">
+        <div class="coa-signatory-box">
+          <p class="coa-signatory-label">Certified Correct by:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(certifiedBy)}</div>
+            <div class="coa-signature-role">Signature over Printed Name of Inventory Committee Chair and Members</div>
+          </div>
+        </div>
+        <div class="coa-signatory-box">
+          <p class="coa-signatory-label">Approved by:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(approvedBy)}</div>
+            <div class="coa-signature-role">Signature over Printed Name of Head of Agency/Entity or Authorized Representative</div>
+          </div>
+        </div>
+        <div class="coa-signatory-box">
+          <p class="coa-signatory-label">Verified by:</p>
+          <div class="coa-signature-line">
+            <div class="coa-signature-name">${escapeHtml(verifiedBy)}</div>
+            <div class="coa-signature-role">Signature over Printed Name of COA Representative</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  previewSection.classList.remove("hidden");
+  if (shouldScroll) {
+    previewSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+document.querySelector("#generateIirupFormBtn")?.addEventListener("click", () => renderCoaReportForm("iirup"));
+document.querySelector("#generatePpeFormBtn")?.addEventListener("click", () => renderCoaReportForm("rpcppe"));
+document.querySelector("#generateInventoryFormBtn")?.addEventListener("click", () => renderCoaReportForm("rpci"));
+document.querySelector("#generateSemiExpendableFormBtn")?.addEventListener("click", () => renderCoaReportForm("rpcsp"));
+
+document.querySelector("#printCoaReportBtn")?.addEventListener("click", () => window.print());
+document.querySelector("#closeCoaPreviewBtn")?.addEventListener("click", () => {
+  activeCoaReportType = "";
+  document.querySelector("#coaReportPreviewSection")?.classList.add("hidden");
+});
+document.querySelector("#exportActiveCoaCsvBtn")?.addEventListener("click", () => {
+  if (activeCoaReportType === "iirup") downloadIirupReportCsv();
+  else if (activeCoaReportType === "rpcppe") downloadPpeReportCsv();
+  else if (activeCoaReportType === "rpci") downloadInventoryReportCsv();
+  else if (activeCoaReportType === "rpcsp") downloadSemiExpendableReportCsv();
+});
+
+[
+  "#reportSchoolFilter",
+  "#reportAsAtDate",
+  "#reportFundCluster",
+  "#reportAccountableOfficer",
+  "#reportCertifiedBy",
+  "#reportApprovedBy",
+  "#reportVerifiedBy",
+  "#reportAssumptionDate",
+].forEach((selector) => {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  const eventName = el.tagName === "SELECT" || el.type === "date" ? "change" : "input";
+  el.addEventListener(eventName, () => {
+    if (selector === "#reportSchoolFilter") renderReportsPage();
+    else if (activeCoaReportType) renderCoaReportForm(activeCoaReportType, false);
+  });
+});
+
+const ADJUSTMENT_TYPES = ["losses", "disposed", "calamity", "sales"];
+
+function getAdjustmentContainer(prefix) {
+  return document.querySelector(prefix === "edit" ? "#editItemAdjustmentsWrap" : "#itemAdjustmentsWrap");
+}
+
+function parseAdjustmentEntries(value) {
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value || "[]");
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((entry) => ({
+          quantity: Math.max(1, Number(entry.quantity) || 1),
+          date: String(entry.date || "").trim(),
+          calamityType: String(entry.calamityType || "").trim(),
+          typhoonName: String(entry.typhoonName || "").trim(),
+        }))
+        .filter((entry) => entry.quantity > 0 || entry.date);
+    }
+  } catch {
+    // Ignore invalid JSON.
+  }
+  return [];
+}
+
+function updateAdjustmentBadge(prefix, type) {
+  const container = getAdjustmentContainer(prefix);
+  if (!container) return;
+  const lines = container.querySelector(`[data-adj-lines="${type}"]`);
+  const badge = container.querySelector(`[data-adj-badge="${type}"]`);
+  if (!lines || !badge) return;
+  const totalQty = [...lines.querySelectorAll(".adjustment-line")].reduce((sum, line) => {
+    return sum + (Number(line.querySelector('[data-adj-field="quantity"]')?.value) || 0);
+  }, 0);
+  badge.textContent = String(totalQty);
+}
+
+function updateCalamityRowUI(line) {
+  const typeSelect = line?.querySelector('[data-adj-field="calamityType"]');
+  const typhoonWrap = line?.querySelector(".calamity-typhoon-wrap");
+  const typhoonInput = line?.querySelector('[data-adj-field="typhoonName"]');
+  if (!typeSelect || !typhoonWrap || !typhoonInput) return;
+
+  const isTyphoon = typeSelect.value === "Typhoon";
+  typhoonWrap.classList.toggle("hidden", !isTyphoon);
+  typhoonInput.required = isTyphoon;
+  if (!isTyphoon) {
+    typhoonInput.value = "";
+  }
+}
+
+function addAdjustmentLine(prefix, type, entry = { quantity: 1, date: todayISO(), calamityType: "", typhoonName: "" }) {
+  const container = getAdjustmentContainer(prefix);
+  const lines = container?.querySelector(`[data-adj-lines="${type}"]`);
+  if (!lines) return;
+
+  const isCalamity = type === "calamity";
+  const calamityType = String(entry.calamityType || "");
+  const isTyphoon = calamityType === "Typhoon";
+  const line = document.createElement("div");
+  line.className = isCalamity ? "adjustment-line adjustment-line-calamity" : "adjustment-line";
+  line.innerHTML = `
+    <label>
+      <span>Quantity</span>
+      <input type="number" data-adj-field="quantity" min="1" value="${Math.max(1, Number(entry.quantity) || 1)}" required>
+    </label>
+    <label>
+      <span>Date</span>
+      <input type="date" data-adj-field="date" value="${escapeHtmlAttribute(entry.date || todayISO())}" required>
+    </label>
+    ${isCalamity ? `
+    <label>
+      <span>Type of Calamity</span>
+      <select data-adj-field="calamityType" required>
+        <option value="">Select calamity type</option>
+        <option value="Fire"${calamityType === "Fire" ? " selected" : ""}>Fire</option>
+        <option value="Typhoon"${calamityType === "Typhoon" ? " selected" : ""}>Typhoon</option>
+        <option value="Landslide"${calamityType === "Landslide" ? " selected" : ""}>Landslide</option>
+        <option value="Earthquake"${calamityType === "Earthquake" ? " selected" : ""}>Earthquake</option>
+      </select>
+    </label>
+    <label class="calamity-typhoon-wrap${isTyphoon ? "" : " hidden"}">
+      <span>Name of Typhoon</span>
+      <input type="text" data-adj-field="typhoonName" placeholder="Enter typhoon name" value="${escapeHtmlAttribute(entry.typhoonName || "")}"${isTyphoon ? " required" : ""}>
+    </label>
+    ` : ""}
+    <button type="button" class="ghost-btn" data-action="remove-adjustment-entry" data-adj-type="${escapeHtmlAttribute(type)}" data-adj-prefix="${escapeHtmlAttribute(prefix)}">Remove</button>
+  `;
+  lines.append(line);
+  if (isCalamity) {
+    updateCalamityRowUI(line);
+  }
+  updateAdjustmentBadge(prefix, type);
+}
+
+function toggleAdjustmentCategory(prefix, type) {
+  const container = getAdjustmentContainer(prefix);
+  if (!container) return;
+  const button = container.querySelector(`.adjustment-toggle-btn[data-adj-type="${type}"]`);
+  const panel = container.querySelector(`[data-adj-panel="${type}"]`);
+  const lines = container.querySelector(`[data-adj-lines="${type}"]`);
+  if (!button || !panel || !lines) return;
+
+  const willOpen = panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !willOpen);
+  button.classList.toggle("is-active", willOpen);
+  if (willOpen && !lines.children.length) {
+    addAdjustmentLine(prefix, type);
+  }
+}
+
+function getAdjustmentEntriesValue(prefix, type) {
+  const container = getAdjustmentContainer(prefix);
+  const lines = container?.querySelector(`[data-adj-lines="${type}"]`);
+  if (!lines) return "";
+  const entries = [...lines.querySelectorAll(".adjustment-line")]
+    .map((line) => {
+      const base = {
+        quantity: Math.max(1, Number(line.querySelector('[data-adj-field="quantity"]')?.value) || 0),
+        date: String(line.querySelector('[data-adj-field="date"]')?.value || "").trim(),
+      };
+      if (type === "calamity") {
+        const calamityType = String(line.querySelector('[data-adj-field="calamityType"]')?.value || "").trim();
+        const typhoonName = String(line.querySelector('[data-adj-field="typhoonName"]')?.value || "").trim();
+        base.calamityType = calamityType;
+        if (calamityType === "Typhoon") {
+          base.typhoonName = typhoonName;
+        }
+      }
+      return base;
+    })
+    .filter((entry) => entry.quantity > 0 && entry.date);
+  return entries.length ? JSON.stringify(entries) : "";
+}
+
+function renderAdjustmentEntries(prefix, item) {
+  const container = getAdjustmentContainer(prefix);
+  if (!container) return;
+  const fieldMap = {
+    losses: item.lossesEntries,
+    disposed: item.disposedEntries,
+    calamity: item.calamityEntries,
+    sales: item.salesEntries,
+  };
+  ADJUSTMENT_TYPES.forEach((type) => {
+    const lines = container.querySelector(`[data-adj-lines="${type}"]`);
+    const panel = container.querySelector(`[data-adj-panel="${type}"]`);
+    const button = container.querySelector(`.adjustment-toggle-btn[data-adj-type="${type}"]`);
+    if (!lines || !panel || !button) return;
+    lines.innerHTML = "";
+    const entries = parseAdjustmentEntries(fieldMap[type]);
+    entries.forEach((entry) => addAdjustmentLine(prefix, type, entry));
+    const hasEntries = entries.length > 0;
+    panel.classList.toggle("hidden", !hasEntries);
+    button.classList.toggle("is-active", hasEntries);
+    updateAdjustmentBadge(prefix, type);
+  });
+}
+
+function resetAdjustmentEntries(prefix) {
+  renderAdjustmentEntries(prefix, { lossesEntries: "", disposedEntries: "", calamityEntries: "", salesEntries: "" });
+}
+
+["", "edit"].forEach((prefix) => {
+  const container = getAdjustmentContainer(prefix);
+  if (!container) return;
+  container.addEventListener("click", (event) => {
+    const toggleBtn = event.target.closest(".adjustment-toggle-btn");
+    if (toggleBtn) {
+      toggleAdjustmentCategory(prefix, toggleBtn.dataset.adjType);
+      return;
+    }
+    const addBtn = event.target.closest(".adjustment-add-btn");
+    if (addBtn) {
+      addAdjustmentLine(prefix, addBtn.dataset.adjAdd);
+      return;
+    }
+    const removeBtn = event.target.closest('[data-action="remove-adjustment-entry"]');
+    if (removeBtn) {
+      const type = removeBtn.dataset.adjType;
+      removeBtn.closest(".adjustment-line")?.remove();
+      updateAdjustmentBadge(prefix, type);
+      const lines = container.querySelector(`[data-adj-lines="${type}"]`);
+      if (lines && !lines.children.length) {
+        container.querySelector(`[data-adj-panel="${type}"]`)?.classList.add("hidden");
+        container.querySelector(`.adjustment-toggle-btn[data-adj-type="${type}"]`)?.classList.remove("is-active");
+      }
+    }
+  });
+  container.addEventListener("change", (event) => {
+    if (event.target.matches('[data-adj-field="calamityType"]')) {
+      updateCalamityRowUI(event.target.closest(".adjustment-line"));
+    }
+  });
+  container.addEventListener("input", (event) => {
+    const line = event.target.closest(".adjustment-line");
+    const panel = line?.closest("[data-adj-panel]");
+    if (panel) updateAdjustmentBadge(prefix, panel.dataset.adjPanel);
+  });
+});

@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack -H 127.0.0.1",
+    "dev": "APP_DATABASE=supabase next dev --webpack -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
-    "start:legacy": "node server.js",
+    "start:legacy": "APP_DATABASE=supabase node server.js",
     "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.js"
   },
   "dependencies": {
