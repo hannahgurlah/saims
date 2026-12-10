@@ -3268,7 +3268,7 @@ function updateEquipmentFieldsUI(prefix) {
   const inputs = prefix === "edit"
     ? [editItemBrandNameInput, editItemModelNumberInput, editItemSerialNumberInput]
     : [itemBrandNameInput, itemModelNumberInput, itemSerialNumberInput];
-  const isEquipmentCategory = ["50", "51", "53"].includes(categoryInput?.value);
+  const isEquipmentCategory = ["50", "51", "53", "54", "57", "59", "61", "69"].includes(categoryInput?.value);
 
   inputs.forEach((input) => {
     if (!input) {
