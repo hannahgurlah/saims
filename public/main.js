@@ -1728,12 +1728,25 @@ function renderInventory() {
   `;
 }
 
+function formatOfficeTypeLabel(officeType) {
+  if (officeType === "HS") return "High School";
+  if (officeType === "ES") return "Elementary School";
+  return officeType || "";
+}
+
 function renderInventoryListingTable(items, totalPages) {
+  const isAdmin = state.auth.role === "admin";
   inventoryTableWrap.innerHTML = `
     <table>
       <thead><tr><th>Item</th><th>Details</th><th>Physical Count</th><th>Assignment</th><th>Actions</th></tr></thead>
       <tbody>${items.map((item) => {
         const teacher = state.teachers.find((entry) => entry.id === item.teacherId);
+        const officeType = item.officeType || inferOfficeType(item.schoolName);
+        const showSchool = ["ES", "HS"].includes(officeType);
+        const assignmentLocation = renderListingField("Location", item.location);
+        const adminOfficeFields = isAdmin
+          ? `${renderListingField("Type of Office", formatOfficeTypeLabel(officeType))}${showSchool ? renderListingField("School", item.schoolName) : ""}`
+          : "";
         return `<tr>
           <td><strong>${escapeHtml(item.name)}</strong><br>
             ${renderListingField("Book Title", item.bookTitle)}
@@ -1749,7 +1762,7 @@ function renderInventoryListingTable(items, totalPages) {
             ${renderListingField("Book Author", item.bookAuthor)}
           </td>
           <td><strong>${Number(item.quantityPerPhysicalCount)}</strong>${item.unitOfMeasurement ? `<br><span class="notes">${escapeHtml(item.unitOfMeasurement)}</span>` : ""}</td>
-          <td>${teacher ? `${escapeHtml(getTeacherDisplayName(teacher))}<br>` : ""}${renderListingField("Location", item.location)}</td>
+          <td>${teacher ? `${escapeHtml(getTeacherDisplayName(teacher))}<br>` : ""}${adminOfficeFields}${assignmentLocation}</td>
           <td><div class="table-actions"><a class="primary-btn table-action-btn" data-action="edit-view" href="inventory-item.html?id=${encodeURIComponent(item.id)}">View</a></div></td>
         </tr>`;
       }).join("")}</tbody>
