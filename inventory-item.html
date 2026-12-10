@@ -153,8 +153,12 @@
               <input type="text" id="itemBookPublisher" placeholder="e.g. DepEd Bureau of Learning Resources">
             </label>
             <label>
+              <span>Series Number</span>
+              <input type="text" id="itemSeriesNumber" placeholder="e.g. 001" required>
+            </label>
+            <label>
               <span>Property Number</span>
-              <input type="text" id="itemTag" placeholder="e.g. SCH-ICT-001" required>
+              <input type="text" id="itemTag" placeholder="Auto-generated from codes, series, and year" readonly required>
             </label>
             <label>
               <span>Quantity</span>
@@ -427,8 +431,12 @@
             <input type="text" id="editItemBookPublisher">
           </label>
           <label>
+            <span>Series Number</span>
+            <input type="text" id="editItemSeriesNumber" placeholder="e.g. 001" required>
+          </label>
+          <label>
             <span>Property Number</span>
-            <input type="text" id="editItemTag" required>
+            <input type="text" id="editItemTag" readonly required>
           </label>
           <label>
             <span>Quantity</span>

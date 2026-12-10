@@ -428,6 +428,9 @@ if (itemSchoolNameInput) {
   itemSchoolNameInput.addEventListener("change", () => updateSchoolCode(""));
 }
 if (itemOfficeTypeInput) itemOfficeTypeInput.addEventListener("change", () => updateOfficeTypeUI(""));
+document.querySelector("#itemSeriesNumber")?.addEventListener("input", () => updatePropertyNumber(""));
+document.querySelector("#itemYearAcquired")?.addEventListener("input", () => updatePropertyNumber(""));
+document.querySelector("#itemYearAcquired")?.addEventListener("change", () => updatePropertyNumber(""));
 
 if (itemQuantityInput) {
   itemQuantityInput.addEventListener("input", updateCreateTotalAmount);
@@ -515,6 +518,9 @@ if (editItemSchoolNameInput) {
   editItemSchoolNameInput.addEventListener("change", () => updateSchoolCode("edit"));
 }
 if (editItemOfficeTypeInput) editItemOfficeTypeInput.addEventListener("change", () => updateOfficeTypeUI("edit"));
+document.querySelector("#editItemSeriesNumber")?.addEventListener("input", () => updatePropertyNumber("edit"));
+document.querySelector("#editItemYearAcquired")?.addEventListener("input", () => updatePropertyNumber("edit"));
+document.querySelector("#editItemYearAcquired")?.addEventListener("change", () => updatePropertyNumber("edit"));
 
 if (editItemQuantityInput) {
   editItemQuantityInput.addEventListener("input", updateEditTotalAmount);
@@ -1281,6 +1287,7 @@ function updateSchoolCode(prefix) {
   const code = prefix === "edit" ? editItemSchoolCodeInput : itemSchoolCodeInput;
   const mapping = office?.value === "ES" ? ELEMENTARY_SCHOOL_CODES : office?.value === "HS" ? HIGH_SCHOOL_CODES : {};
   if (code) code.value = mapping[school?.value] || "";
+  updatePropertyNumber(prefix);
 }
 
 function getInventoryOfficeLocation(prefix) {
@@ -1579,7 +1586,7 @@ async function handleInventorySubmit(event) {
     await refreshData();
   } catch (error) {
     console.error(error);
-    window.alert("Unable to save inventory item.");
+    window.alert(error.message || "Unable to save inventory item.");
   }
 }
 
@@ -2561,6 +2568,16 @@ function openEditModal(itemId) {
   document.querySelector("#editItemSchoolName").value = ["ES", "HS"].includes(editItemOfficeTypeInput.value) ? item.schoolName || "" : "";
   updateSchoolCode("edit");
   renderTeacherSelects();
+  const editSeriesInput = document.querySelector("#editItemSeriesNumber");
+  if (editSeriesInput) {
+    editSeriesInput.value = extractSeriesNumberFromPropertyNumber(item.assetTag, {
+      categoryCode: document.querySelector("#editItemCategoryCode").value,
+      subcategoryCode: document.querySelector("#editItemSubcategoryCode").value,
+      locationCode: editItemLocationCodeInput.value,
+      schoolCode: ["ES", "HS"].includes(editItemOfficeTypeInput.value) ? editItemSchoolCodeInput.value : "",
+      yearAcquired: document.querySelector("#editItemYearAcquired").value,
+    });
+  }
   document.querySelector("#editItemTag").value = item.assetTag;
   document.querySelector("#editItemQuantity").value = item.quantity;
   document.querySelector("#editItemQuantityPerPropertyCard").value = item.quantityPerPropertyCard ?? 0;
@@ -2677,7 +2694,7 @@ async function handleEditInventorySubmit(event) {
     await refreshData();
   } catch (error) {
     console.error(error);
-    window.alert("Unable to update inventory item.");
+    window.alert(error.message || "Unable to update inventory item.");
   }
 }
 
@@ -3271,7 +3288,7 @@ function reorderAddInventoryFields() {
   const orderedFieldIds = [
     "itemOfficeType", "itemLocationCode", "itemSchoolName", "itemSchoolCode", "itemName", "itemDescription", "itemYearAcquired", "itemDateReceived", "itemCategory", "itemSubcategory",
     "itemBookTitle", "itemBookType", "itemGradeLevel", "itemSubjectArea", "itemBookAuthor", "itemBookPublisher", "itemBrandName", "itemModelNumber", "itemSerialNumber",
-    "itemCategoryCode", "itemSubcategoryCode", "itemUacsCode", "itemTag",
+    "itemCategoryCode", "itemSubcategoryCode", "itemUacsCode", "itemSeriesNumber", "itemTag",
     "itemForm", "itemBundleItemsWrap", "itemAmount", "itemAssetType", "itemFundClusterCode", "itemUnit",
     "itemAcquiredType", "itemAcquiredDetails", "itemReferenceNumber",
     "itemQuantity", "itemTotalAmount", "itemQuantityPerPropertyCard", "itemQuantityPerPhysicalCount",
@@ -3384,7 +3401,6 @@ function applyPropertyClassification(prefix) {
   const subcategoryInput = prefix === "edit" ? editItemSubcategoryInput : itemSubcategoryInput;
   const categoryCodeInput = document.querySelector(`#${idPrefix}CategoryCode`);
   const subcategoryCodeInput = document.querySelector(`#${idPrefix}SubcategoryCode`);
-  const propertyNumberInput = document.querySelector(`#${idPrefix}Tag`);
   const uacsInput = document.querySelector(`#${idPrefix}UacsCode`);
   const classification = PROPERTY_CLASSIFICATIONS[categoryInput?.value];
   const subcategory = classification?.subcategories.find((entry) => entry.name === subcategoryInput?.value);
@@ -3393,11 +3409,12 @@ function applyPropertyClassification(prefix) {
   categoryCodeInput.value = effectiveCategoryCode;
   subcategoryCodeInput.value = subcategory?.code || "";
 
+  updatePropertyNumber(prefix);
+
   if (!classification || !subcategory) {
     return;
   }
 
-  propertyNumberInput.value = `${effectiveCategoryCode}-${subcategory.code}-`;
   uacsInput.value = subcategory.uacsCode;
 }
 
@@ -3405,6 +3422,60 @@ function clearPropertyClassification(prefix) {
   const idPrefix = prefix === "edit" ? "editItem" : "item";
   document.querySelector(`#${idPrefix}CategoryCode`).value = "";
   document.querySelector(`#${idPrefix}SubcategoryCode`).value = "";
+  updatePropertyNumber(prefix);
+}
+
+function updatePropertyNumber(prefix) {
+  const idPrefix = prefix === "edit" ? "editItem" : "item";
+  const categoryCode = document.querySelector(`#${idPrefix}CategoryCode`)?.value.trim() || "";
+  const subcategoryCode = document.querySelector(`#${idPrefix}SubcategoryCode`)?.value.trim() || "";
+  const officeType = (prefix === "edit" ? editItemOfficeTypeInput : itemOfficeTypeInput)?.value.trim() || "";
+  const locationCode = (prefix === "edit" ? editItemLocationCodeInput : itemLocationCodeInput)?.value.trim() || "";
+  const schoolCode = (prefix === "edit" ? editItemSchoolCodeInput : itemSchoolCodeInput)?.value.trim() || "";
+  const series = document.querySelector(`#${idPrefix}SeriesNumber`)?.value.trim() || "";
+  const yearAcquired = document.querySelector(`#${idPrefix}YearAcquired`)?.value.trim() || "";
+  const propertyNumberInput = document.querySelector(`#${idPrefix}Tag`);
+  if (!propertyNumberInput) {
+    return;
+  }
+
+  const includeSchoolCode = ["ES", "HS"].includes(officeType) && Boolean(schoolCode);
+  propertyNumberInput.value = [
+    categoryCode,
+    subcategoryCode,
+    locationCode,
+    ...(includeSchoolCode ? [schoolCode] : []),
+    series,
+    yearAcquired,
+  ].filter(Boolean).join("-");
+}
+
+function extractSeriesNumberFromPropertyNumber(assetTag, { categoryCode, subcategoryCode, locationCode, schoolCode, yearAcquired }) {
+  const segments = String(assetTag || "").split("-").map((part) => part.trim()).filter(Boolean);
+  if (!segments.length) {
+    return "";
+  }
+
+  const leadingCodes = [categoryCode, subcategoryCode, locationCode, schoolCode]
+    .map((code) => String(code || "").trim())
+    .filter(Boolean);
+
+  let startIndex = 0;
+  for (const code of leadingCodes) {
+    if (segments[startIndex] === code) {
+      startIndex += 1;
+    } else {
+      break;
+    }
+  }
+
+  let endIndex = segments.length;
+  const yearText = String(yearAcquired || "").trim();
+  if (yearText && endIndex > startIndex && segments[endIndex - 1] === yearText) {
+    endIndex -= 1;
+  }
+
+  return segments.slice(startIndex, endIndex).join("-");
 }
 
 function updateSchoolFieldVisibility() {
